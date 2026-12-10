@@ -30,7 +30,12 @@ class MassiveUnifiedSnapshotQueryParams(QueryParams):
     )
     order: Literal["asc", "desc"] | None = Field(default=None, description="Sort direction.")
     sort: str | None = Field(default=None, description="Field to sort by.")
-    limit: int = Field(default=10, ge=1, le=250, description="Maximum snapshots (API maximum 250).")
+    limit: int | None = Field(
+        default=None,
+        ge=1,
+        le=250,
+        description="Maximum snapshots (API maximum 250). Default: one per symbol given, else 10.",
+    )
 
 
 class MassiveUnifiedSnapshotData(Data):
@@ -79,10 +84,10 @@ class MassiveUnifiedSnapshotFetcher(
             query.model_dump(exclude={"limit"}),
             {"symbol": "ticker.any_of", "asset_type": "type"},
         )
-        limit = query.limit
-        if query.symbol and "limit" not in query.model_fields_set:
-            limit = min(max(limit, len(query.symbol.split(","))), 250)
-        params["limit"] = min(limit, 250)
+        # None rather than a numeric default: the command runner passes defaults explicitly,
+        # so "was limit given" cannot be read from model_fields_set.
+        limit = query.limit or (min(len(query.symbol.split(",")), 250) if query.symbol else 10)
+        params["limit"] = limit
         return await massive_get(credentials, "/v3/snapshot", params, limit=limit)
 
     @staticmethod

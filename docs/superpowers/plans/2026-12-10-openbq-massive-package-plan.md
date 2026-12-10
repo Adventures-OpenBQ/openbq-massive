@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - **API key handling.** The key is read ONLY from `MASSIVE_API_KEY` (OpenBB credential `massive_api_key`), sent ONLY as an `Authorization: Bearer <key>` header, NEVER in a URL, query string, log line, committed file, fixture, or chat. No step may print or write the value.
-- **Live tests under 1Password.** The `network` suite runs under `op run` with `MASSIVE_API_KEY=op://Private/Massive/MASSIVE_API_KEY`; no step echoes or persists the value.
+- **Live tests under 1Password.** The `network` suite runs under `op run` with `MASSIVE_API_KEY=op://<vault>/<item>/MASSIVE_API_KEY`; no step echoes or persists the value.
 - **Entitlements.** The key is entitled to Stocks (all REST) and ETF Global constituents/fund-flows/profiles/taxonomies. It returns 403 on: ETF Global analytics, options snapshot, indices bars + snapshot, crypto trades, forex quotes. Live tests for those routes MUST assert data OR the entitlement (403-class) error — never skip silently. Crypto/forex previous-day bars are entitled (200).
 - **GitHub: the new repo only.** The user approved creating `Adventures-OpenBQ/openbq-massive` as a PUBLIC repo and pushing `main` to it when the package is ready (2026-12-10). That approval covers nothing else: no pull request against `openbq-docker` and no push to any other repository without asking.
 - **License.** Apache-2.0, same copyright header as openbq-eodhd on every source file:
@@ -451,7 +451,7 @@ def test_daily_ticker_summary_rejects_forex():
 - Create: `tests/test_network.py` (marked `@pytest.mark.network`, skipped unless `MASSIVE_API_KEY` is set)
 - Modify: `pyproject.toml` (`[tool.pytest.ini_options] markers = ["network: hits the live Massive API"]`)
 
-**Decisions:** One parametrized test per registered route; each calls the route once and asserts EITHER non-empty data OR a 403-class `UnauthorizedError` carrying Massive's entitlement message. Routes known-403 for this key (ETF Global analytics, options chain snapshot, indices bars+snapshot, crypto trades, forex quotes/last-quote) assert the entitlement error specifically; all others assert data. **No test prints or writes the key.** Run command documented in README: `op run --env-file=... -- pytest tests/test_network.py -m network -v` with `MASSIVE_API_KEY=op://Private/Massive/MASSIVE_API_KEY`.
+**Decisions:** One parametrized test per registered route; each calls the route once and asserts EITHER non-empty data OR a 403-class `UnauthorizedError` carrying Massive's entitlement message. Routes known-403 for this key (ETF Global analytics, options chain snapshot, indices bars+snapshot, crypto trades, forex quotes/last-quote) assert the entitlement error specifically; all others assert data. **No test prints or writes the key.** Run command documented in README: `op run --env-file=... -- pytest tests/test_network.py -m network -v` with `MASSIVE_API_KEY=op://<vault>/<item>/MASSIVE_API_KEY`.
 
 - [ ] **Step 1:** Write the parametrized live test + the entitlement-error assertions. **(Review Focus — entitlement 403 surfaces as a 403-class error, exercised live.)**
 - [ ] **Step 2:** Run under `op run` (user runs this, or the implementer if the key is available in the environment) → data-or-entitlement for every route.

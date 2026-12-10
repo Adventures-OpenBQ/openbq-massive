@@ -56,7 +56,7 @@ class MassiveEquityQuoteFetcher(
 
         symbols = [s.strip().upper() for s in query.symbol.split(",") if s.strip()]
         results = await asyncio.gather(*(one(s) for s in symbols), return_exceptions=True)
-        failed = [(s, r) for s, r in zip(symbols, results) if isinstance(r, Exception)]
+        failed = [(s, r) for s, r in zip(symbols, results) if isinstance(r, BaseException)]
         if failed and len(failed) == len(results):
             raise failed[0][1]
         if failed:
@@ -64,7 +64,7 @@ class MassiveEquityQuoteFetcher(
                 "Massive quote failed for " + "; ".join(f"{s}: {e}" for s, e in failed),
                 OpenBBWarning,
             )
-        return [r for r in results if not isinstance(r, Exception)]
+        return [r for r in results if not isinstance(r, BaseException)]
 
     @staticmethod
     def transform_data(

@@ -145,7 +145,7 @@ Offline (mocked HTTP only):
 .venv/bin/python scripts/smoke.py
 ```
 
-Live, against the real API (the env file contains `MASSIVE_API_KEY=op://Private/Massive/MASSIVE_API_KEY`; the per-route summary and any UNEXPECTED entitlement headline print after the results, no `-s` needed):
+Live, against the real API (the env file contains `MASSIVE_API_KEY=op://<vault>/<item>/MASSIVE_API_KEY`; the per-route summary and any UNEXPECTED entitlement headline print after the results, no `-s` needed):
 
 ```
 op run --env-file=<file> -- .venv/bin/pytest tests/test_network.py -m network -v
