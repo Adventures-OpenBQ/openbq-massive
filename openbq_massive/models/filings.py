@@ -7,6 +7,7 @@ from typing import Any
 
 from openbb_core.app.model.abstract.error import OpenBBError
 from openbb_core.provider.abstract.fetcher import Fetcher
+from openbb_core.provider.utils.errors import EmptyDataError
 from openbb_core.provider.standard_models.company_filings import (
     CompanyFilingsData,
     CompanyFilingsQueryParams,
@@ -21,7 +22,7 @@ from openbq_massive.models._client import massive_get
 
 INDEX = "/stocks/filings/vX/index"
 FORM_13F = "/stocks/filings/vX/13-F"
-MAX_13F_ROWS = 20000  # shortcut: periods are cut client-side (no period filter); raise for very large filers
+MAX_13F_ROWS = 20000  # shortcut: Massive has no period filter; a filer with more rows than this is truncated
 
 
 class MassiveCompanyFilingsData(CompanyFilingsData):
@@ -83,7 +84,11 @@ class MassiveForm13FHRData(Form13FHRData):
 
 
 class MassiveForm13FHRFetcher(Fetcher[Form13FHRQueryParams, list[MassiveForm13FHRData]]):
-    """13F-HR holdings of one manager, identified by CIK."""
+    """13F-HR holdings of one manager, identified by CIK.
+
+    Massive has no period filter, so rows are paged newest-first and paging stops once the
+    requested period(s) are covered; a filer with more than 20000 rows is truncated.
+    """
 
     doc_endpoints: tuple[str, ...] = ("rest/stocks/filings/13-f-filings",)
 
@@ -101,11 +106,24 @@ class MassiveForm13FHRFetcher(Fetcher[Form13FHRQueryParams, list[MassiveForm13FH
     ) -> list[dict]:
         """Return holdings of the requested period(s), newest first."""
         params = {"filer_cik": query.symbol.zfill(10), "sort": "period.desc", "limit": 1000}
-        rows = await massive_get(credentials, FORM_13F, params, limit=MAX_13F_ROWS)
-        if query.date:
-            return [r for r in rows if r.get("period") == query.date.isoformat()]
-        periods = sorted({r["period"] for r in rows}, reverse=True)[: query.limit or 1]
-        return [r for r in rows if r["period"] in periods]
+        want = query.limit or 1
+        target = query.date.isoformat() if query.date else None
+
+        def enough(rows: list[dict]) -> bool:
+            # rows are newest period first: stop once past the wanted period(s)
+            if target:
+                return rows[-1].get("period", "") < target
+            return len({r["period"] for r in rows}) > want
+
+        rows = await massive_get(credentials, FORM_13F, params, limit=MAX_13F_ROWS, stop=enough)
+        if target:
+            rows = [r for r in rows if r.get("period") == target]
+        else:
+            periods = sorted({r["period"] for r in rows}, reverse=True)[:want]
+            rows = [r for r in rows if r["period"] in periods]
+        if not rows:
+            raise EmptyDataError()
+        return rows
 
     @staticmethod
     def transform_data(

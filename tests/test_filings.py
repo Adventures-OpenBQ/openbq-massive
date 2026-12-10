@@ -167,3 +167,27 @@ def test_registered_and_doc_endpoints():
     covered = {p for f in FETCHERS.values() for p in f.doc_endpoints}
     assert {f"rest/stocks/{n}" for n in ("news", "filings/form-4", "filings/insider-activity", "filings/index", "filings/13-f-filings")} <= covered
     assert len(covered) == 13
+
+
+def test_form13fhr_stops_paging_once_period_covered(mock_http, massive_credentials):
+    old = {**HOLDING, "period": "2024-12-31", "cusip": "OLD"}
+    calls = mock_http({"results": [HOLDING, old], "next_url": "https://api.massive.com/p2"}, {"results": [old]})
+    (r,) = _run(MassiveForm13FHRFetcher, {"symbol": "1067983"}, massive_credentials)
+    assert len(calls) == 1 and r.cusip == "037833100"
+    calls = mock_http({"results": [HOLDING], "next_url": "https://api.massive.com/p2"}, {"results": [old]})
+    _run(MassiveForm13FHRFetcher, {"symbol": "1067983", "date": date(2024, 12, 31)}, massive_credentials)
+    assert len(calls) == 2
+
+
+def test_form13fhr_date_without_match_is_empty(mock_http, massive_credentials):
+    from openbb_core.provider.utils.errors import EmptyDataError
+
+    mock_http({"results": [HOLDING]})
+    with pytest.raises(EmptyDataError):
+        _run(MassiveForm13FHRFetcher, {"symbol": "1067983", "date": date(2020, 3, 31)}, massive_credentials)
+
+
+def test_text_fetchers_resolve_types_and_uppercase_symbol():
+    assert MassiveForm3Fetcher.query_params_type.__name__ == "Form3QueryParams"
+    assert MassiveForm3Fetcher.data_type.__name__ == "Form3Data"
+    assert MassiveRiskFactorsFetcher.transform_query({"symbol": "aapl"}).symbol == "AAPL"

@@ -3,6 +3,7 @@
 
 """Async REST client for the Massive API (Bearer auth, pagination, error mapping)."""
 
+from collections.abc import Callable
 from typing import Any
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
@@ -78,10 +79,12 @@ async def massive_get(
     *,
     limit: int | None = None,
     results_key: str = "results",
+    stop: Callable[[list[dict]], bool] | None = None,
 ) -> list[dict]:
     """GET a paginated Massive endpoint and return the concatenated rows.
 
-    Follows ``next_url`` until ``limit`` rows are collected (``None`` = all pages).
+    Follows ``next_url`` until ``limit`` rows are collected (``None`` = all pages)
+    or ``stop(rows_so_far)`` returns True.
     """
     url = BASE_URL + path
     query: dict | None = {k: v for k, v in (params or {}).items() if v is not None}
@@ -91,6 +94,8 @@ async def massive_get(
         rows.extend(body.get(results_key) or [])
         if limit is not None and len(rows) >= limit:
             rows = rows[:limit]
+            break
+        if stop and stop(rows):
             break
         next_url = body.get("next_url")
         if not next_url:

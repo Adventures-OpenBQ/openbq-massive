@@ -4,12 +4,12 @@
 """Massive-specific SEC text, disclosure, taxonomy and insider fetchers (no standard model)."""
 
 from datetime import date as dateType
-from typing import Any
+from typing import Any, ClassVar
 
 from openbb_core.provider.abstract.data import Data
-from openbb_core.provider.abstract.fetcher import Fetcher
+from openbb_core.provider.abstract.fetcher import Fetcher, Q, R
 from openbb_core.provider.abstract.query_params import QueryParams
-from pydantic import Field
+from pydantic import Field, field_validator
 
 from openbq_massive.models._client import massive_get
 
@@ -42,7 +42,16 @@ def to_row(model: type[Data], row: dict, date_field: str | None = None) -> Data:
 # --- query params ------------------------------------------------------------
 
 
-class FilingsQueryParams(QueryParams):
+class _UpperSymbol(QueryParams):
+    """Upper-cases ``symbol`` like the standard query params."""
+
+    @field_validator("symbol", mode="before", check_fields=False)
+    @classmethod
+    def _upper(cls, v: str | None) -> str | None:
+        return v.upper() if v else None
+
+
+class FilingsQueryParams(_UpperSymbol):
     """Filter by company and filing date."""
 
     symbol: str | None = Field(default=None, description="Ticker symbol.")
@@ -82,7 +91,7 @@ class TaxonomyQueryParams(QueryParams):
     limit: int = Field(default=200, description="Maximum rows.")
 
 
-class InsiderQueryParams(QueryParams):
+class InsiderQueryParams(_UpperSymbol):
     """Insider filters (``date`` is the endpoint's own date column)."""
 
     symbol: str | None = Field(default=None, description="Issuer ticker symbol.")
@@ -214,194 +223,95 @@ BY_TICKER = {"symbol": "ticker", "date": "filing_date"}
 BY_TICKERS = {"symbol": "tickers", "date": "filing_date"}
 
 
-class MassiveTenKSectionsFetcher(Fetcher[TenKSectionsQueryParams, list[TenKSectionsData]]):
+class _PassthroughFetcher(Fetcher[Q, R]):
+    """GET ``path`` with the query fields (renamed) and map rows onto the row model.
+
+    Concrete classes subclass ``_PassthroughFetcher[Query, list[Row]]`` so the openbb
+    type resolution (``query_params_type``, ``data_type``) sees their own types.
+    """
+
+    path: ClassVar[str]
+    rename: ClassVar[dict[str, str]] = {}
+    date_field: ClassVar[str | None] = None
+
+    @classmethod
+    def transform_query(cls, params: dict[str, Any]) -> Q:
+        """Validate query params."""
+        return cls.query_params_type(**params)
+
+    @classmethod
+    async def aextract_data(cls, query: Q, credentials: dict[str, str] | None, **kwargs: Any) -> list[dict]:
+        """Return the endpoint's rows."""
+        return await fetch_rows(credentials, cls.path, query, cls.rename)
+
+    @classmethod
+    def transform_data(cls, query: Q, data: list[dict], **kwargs: Any) -> list[Data]:
+        """Map rows onto the row model."""
+        return [to_row(cls.data_type, r, cls.date_field) for r in data]
+
+
+class MassiveTenKSectionsFetcher(_PassthroughFetcher[TenKSectionsQueryParams, list[TenKSectionsData]]):
     """Sections of 10-K filings."""
 
     doc_endpoints: tuple[str, ...] = ("rest/stocks/filings/10-k-sections",)
-
-    @staticmethod
-    def transform_query(params: dict[str, Any]) -> TenKSectionsQueryParams:
-        """Validate query params."""
-        return TenKSectionsQueryParams(**params)
-
-    @staticmethod
-    async def aextract_data(query, credentials, **kwargs: Any) -> list[dict]:
-        """Return section rows."""
-        return await fetch_rows(credentials, "/filings/10-K/vX/sections", query, BY_TICKER)
-
-    @staticmethod
-    def transform_data(query, data: list[dict], **kwargs: Any) -> list[TenKSectionsData]:
-        """Map rows."""
-        return [to_row(TenKSectionsData, r, "filing_date") for r in data]
+    path, rename, date_field = "/filings/10-K/vX/sections", BY_TICKER, "filing_date"
 
 
-class MassiveEightKTextFetcher(Fetcher[EightKTextQueryParams, list[EightKTextData]]):
+class MassiveEightKTextFetcher(_PassthroughFetcher[EightKTextQueryParams, list[EightKTextData]]):
     """Parsed text of 8-K filings."""
 
     doc_endpoints: tuple[str, ...] = ("rest/stocks/filings/8-k-text",)
-
-    @staticmethod
-    def transform_query(params: dict[str, Any]) -> EightKTextQueryParams:
-        """Validate query params."""
-        return EightKTextQueryParams(**params)
-
-    @staticmethod
-    async def aextract_data(query, credentials, **kwargs: Any) -> list[dict]:
-        """Return 8-K rows."""
-        return await fetch_rows(credentials, "/filings/8-K/vX/text", query, BY_TICKER)
-
-    @staticmethod
-    def transform_data(query, data: list[dict], **kwargs: Any) -> list[EightKTextData]:
-        """Map rows."""
-        return [to_row(EightKTextData, r, "filing_date") for r in data]
+    path, rename, date_field = "/filings/8-K/vX/text", BY_TICKER, "filing_date"
 
 
 class MassiveEightKDisclosuresFetcher(
-    Fetcher[EightKDisclosuresQueryParams, list[CategorizedTextData]]
+    _PassthroughFetcher[EightKDisclosuresQueryParams, list[CategorizedTextData]]
 ):
     """Categorized disclosures extracted from 8-K filings."""
 
     doc_endpoints: tuple[str, ...] = ("rest/stocks/filings/8-k-disclosures",)
-
-    @staticmethod
-    def transform_query(params: dict[str, Any]) -> EightKDisclosuresQueryParams:
-        """Validate query params."""
-        return EightKDisclosuresQueryParams(**params)
-
-    @staticmethod
-    async def aextract_data(query, credentials, **kwargs: Any) -> list[dict]:
-        """Return disclosure rows."""
-        return await fetch_rows(credentials, "/filings/8-K/vX/disclosures", query, BY_TICKERS)
-
-    @staticmethod
-    def transform_data(query, data: list[dict], **kwargs: Any) -> list[CategorizedTextData]:
-        """Map rows."""
-        return [to_row(CategorizedTextData, r, "filing_date") for r in data]
+    path, rename, date_field = "/filings/8-K/vX/disclosures", BY_TICKERS, "filing_date"
 
 
-class MassiveRiskFactorsFetcher(Fetcher[FilingsQueryParams, list[CategorizedTextData]]):
+class MassiveRiskFactorsFetcher(_PassthroughFetcher[FilingsQueryParams, list[CategorizedTextData]]):
     """Categorized risk-factor excerpts from filings."""
 
     doc_endpoints: tuple[str, ...] = ("rest/stocks/filings/risk-factors",)
-
-    @staticmethod
-    def transform_query(params: dict[str, Any]) -> FilingsQueryParams:
-        """Validate query params."""
-        return FilingsQueryParams(**params)
-
-    @staticmethod
-    async def aextract_data(query, credentials, **kwargs: Any) -> list[dict]:
-        """Return risk-factor rows."""
-        return await fetch_rows(credentials, "/filings/vX/risk-factors", query, BY_TICKER)
-
-    @staticmethod
-    def transform_data(query, data: list[dict], **kwargs: Any) -> list[CategorizedTextData]:
-        """Map rows."""
-        return [to_row(CategorizedTextData, r, "filing_date") for r in data]
+    path, rename, date_field = "/filings/vX/risk-factors", BY_TICKER, "filing_date"
 
 
-class MassiveRiskCategoriesFetcher(Fetcher[TaxonomyQueryParams, list[TaxonomyData]]):
+class MassiveRiskCategoriesFetcher(_PassthroughFetcher[TaxonomyQueryParams, list[TaxonomyData]]):
     """Risk-factor taxonomy."""
 
     doc_endpoints: tuple[str, ...] = ("rest/stocks/filings/risk-categories",)
-
-    @staticmethod
-    def transform_query(params: dict[str, Any]) -> TaxonomyQueryParams:
-        """Validate query params."""
-        return TaxonomyQueryParams(**params)
-
-    @staticmethod
-    async def aextract_data(query, credentials, **kwargs: Any) -> list[dict]:
-        """Return taxonomy rows."""
-        return await fetch_rows(credentials, "/taxonomies/vX/risk-factors", query, {})
-
-    @staticmethod
-    def transform_data(query, data: list[dict], **kwargs: Any) -> list[TaxonomyData]:
-        """Map rows."""
-        return [TaxonomyData(**r) for r in data]
+    path = "/taxonomies/vX/risk-factors"
 
 
-class MassiveDisclosureCategoriesFetcher(Fetcher[TaxonomyQueryParams, list[TaxonomyData]]):
+class MassiveDisclosureCategoriesFetcher(_PassthroughFetcher[TaxonomyQueryParams, list[TaxonomyData]]):
     """8-K disclosure taxonomy."""
 
     doc_endpoints: tuple[str, ...] = ("rest/stocks/filings/disclosure-categories",)
-
-    @staticmethod
-    def transform_query(params: dict[str, Any]) -> TaxonomyQueryParams:
-        """Validate query params."""
-        return TaxonomyQueryParams(**params)
-
-    @staticmethod
-    async def aextract_data(query, credentials, **kwargs: Any) -> list[dict]:
-        """Return taxonomy rows."""
-        return await fetch_rows(credentials, "/taxonomies/vX/disclosures", query, {})
-
-    @staticmethod
-    def transform_data(query, data: list[dict], **kwargs: Any) -> list[TaxonomyData]:
-        """Map rows."""
-        return [TaxonomyData(**r) for r in data]
+    path = "/taxonomies/vX/disclosures"
 
 
-class MassiveForm3Fetcher(Fetcher[Form3QueryParams, list[Form3Data]]):
+class MassiveForm3Fetcher(_PassthroughFetcher[Form3QueryParams, list[Form3Data]]):
     """Form 3 initial insider ownership statements."""
 
     doc_endpoints: tuple[str, ...] = ("rest/stocks/filings/form-3",)
-
-    @staticmethod
-    def transform_query(params: dict[str, Any]) -> Form3QueryParams:
-        """Validate query params."""
-        return Form3QueryParams(**params)
-
-    @staticmethod
-    async def aextract_data(query, credentials, **kwargs: Any) -> list[dict]:
-        """Return Form 3 rows."""
-        return await fetch_rows(credentials, "/filings/vX/form-3", query, BY_TICKERS)
-
-    @staticmethod
-    def transform_data(query, data: list[dict], **kwargs: Any) -> list[Form3Data]:
-        """Map rows."""
-        return [to_row(Form3Data, r, "filing_date") for r in data]
+    path, rename, date_field = "/filings/vX/form-3", BY_TICKERS, "filing_date"
 
 
-class MassiveInsiderHoldingsFetcher(Fetcher[InsiderHoldingsQueryParams, list[InsiderHoldingsData]]):
+class MassiveInsiderHoldingsFetcher(_PassthroughFetcher[InsiderHoldingsQueryParams, list[InsiderHoldingsData]]):
     """Current insider holdings per owner and issuer."""
 
     doc_endpoints: tuple[str, ...] = ("rest/stocks/filings/insider-holdings",)
-
-    @staticmethod
-    def transform_query(params: dict[str, Any]) -> InsiderHoldingsQueryParams:
-        """Validate query params."""
-        return InsiderHoldingsQueryParams(**params)
-
-    @staticmethod
-    async def aextract_data(query, credentials, **kwargs: Any) -> list[dict]:
-        """Return holdings rows."""
-        rename = {"symbol": "tickers", "date": "last_filing_date"}
-        return await fetch_rows(credentials, "/insiders/vX/holdings", query, rename)
-
-    @staticmethod
-    def transform_data(query, data: list[dict], **kwargs: Any) -> list[InsiderHoldingsData]:
-        """Map rows."""
-        return [to_row(InsiderHoldingsData, r, "last_filing_date") for r in data]
+    path, date_field = "/insiders/vX/holdings", "last_filing_date"
+    rename = {"symbol": "tickers", "date": "last_filing_date"}
 
 
-class MassiveInsiderActivityFetcher(Fetcher[InsiderQueryParams, list[InsiderActivityData]]):
+class MassiveInsiderActivityFetcher(_PassthroughFetcher[InsiderQueryParams, list[InsiderActivityData]]):
     """Daily aggregated insider buying and selling per issuer."""
 
     doc_endpoints: tuple[str, ...] = ("rest/stocks/filings/insider-activity",)
-
-    @staticmethod
-    def transform_query(params: dict[str, Any]) -> InsiderQueryParams:
-        """Validate query params."""
-        return InsiderQueryParams(**params)
-
-    @staticmethod
-    async def aextract_data(query, credentials, **kwargs: Any) -> list[dict]:
-        """Return activity rows."""
-        rename = {"symbol": "tickers", "date": "transaction_date"}
-        return await fetch_rows(credentials, "/insiders/vX/activity", query, rename)
-
-    @staticmethod
-    def transform_data(query, data: list[dict], **kwargs: Any) -> list[InsiderActivityData]:
-        """Map rows."""
-        return [to_row(InsiderActivityData, r, "transaction_date") for r in data]
+    path, date_field = "/insiders/vX/activity", "transaction_date"
+    rename = {"symbol": "tickers", "date": "transaction_date"}
