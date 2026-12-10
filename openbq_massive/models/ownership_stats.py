@@ -68,6 +68,10 @@ class MassiveShortVolumeQueryParams(ShortVolumeQueryParams):
         return v.upper()
 
 
+def _whole(v: Any) -> Any:
+    return round(v) if isinstance(v, float) else v
+
+
 class MassiveShortVolumeFetcher(Fetcher[MassiveShortVolumeQueryParams, list[ShortVolumeData]]):
     """Daily FINRA off-exchange short sale volume."""
 
@@ -96,10 +100,12 @@ class MassiveShortVolumeFetcher(Fetcher[MassiveShortVolumeQueryParams, list[Shor
     ) -> list[ShortVolumeData]:
         """Map rows to the standard model; per-venue columns pass through."""
         drop = {"ticker", "exempt_volume"}
+        # Massive reports fractional share counts; the standard model wants whole shares.
+        whole = {"short_volume", "total_volume"}
         return [
             ShortVolumeData(
-                short_exempt_volume=r.get("exempt_volume"),
-                **{k: v for k, v in r.items() if k not in drop and v is not None},
+                short_exempt_volume=_whole(r.get("exempt_volume")),
+                **{k: (_whole(v) if k in whole else v) for k, v in r.items() if k not in drop and v is not None},
             )
             for r in data
         ]

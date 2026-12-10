@@ -109,11 +109,14 @@ def test_short_volume(mock_http, massive_credentials):
     calls = mock_http({"results": [{
         "ticker": "AAPL", "date": "2025-01-02", "short_volume": 100, "exempt_volume": 5,
         "total_volume": 400, "short_volume_ratio": 25.0,
-    }]})  # fmt: skip
-    (r,) = _run(MassiveShortVolumeFetcher, {"symbol": "aapl"}, massive_credentials)
+    }, {"ticker": "AAPL", "date": "2025-01-03", "short_volume": 5853520.655614, "exempt_volume": 5.4,
+        "total_volume": 9799293.70836}]})  # fmt: skip
+    r, frac = _run(MassiveShortVolumeFetcher, {"symbol": "aapl"}, massive_credentials)
     assert calls[0]["url"].endswith("/stocks/v1/short-volume")
     assert calls[0]["params"]["sort"] == "date.desc"
     assert (r.date, r.short_volume, r.short_exempt_volume, r.total_volume) == (date(2025, 1, 2), 100, 5, 400)
+    # live API returns fractional share counts
+    assert (frac.short_volume, frac.short_exempt_volume, frac.total_volume) == (5853521, 5, 9799294)
 
 
 def test_short_interest_is_massive_specific(mock_http, massive_credentials):
