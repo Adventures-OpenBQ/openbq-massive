@@ -43,6 +43,27 @@ from openbq_massive.models.filings_text import (
 )
 from openbq_massive.models.insider import MassiveInsiderTradingFetcher
 from openbq_massive.models.news import MassiveCompanyNewsFetcher
+from openbq_massive.models.conversion import (
+    MassiveCryptoLastTradeFetcher,
+    MassiveCurrencyConversionFetcher,
+    MassiveForexLastQuoteFetcher,
+)
+from openbq_massive.models.futures import (
+    MassiveFuturesExchangesFetcher,
+    MassiveFuturesInfoFetcher,
+    MassiveFuturesInstrumentsFetcher,
+    MassiveFuturesMarketStatusFetcher,
+    MassiveFuturesQuotesFetcher,
+    MassiveFuturesSchedulesFetcher,
+    MassiveFuturesSnapshotFetcher,
+    MassiveFuturesTradesFetcher,
+)
+from openbq_massive.models.technical import (
+    MassiveEmaFetcher,
+    MassiveMacdFetcher,
+    MassiveRsiFetcher,
+    MassiveSmaFetcher,
+)
 from openbq_massive.models.futures_historical import MassiveFuturesHistoricalFetcher
 from openbq_massive.models.fundamental import (
     MassiveBalanceSheetFetcher,
@@ -175,6 +196,21 @@ massive_provider = Provider(
         "OptionsChains": MassiveOptionsChainsFetcher,
         "OptionsUnusual": MassiveOptionsUnusualFetcher,
         "OptionsSnapshots": MassiveOptionsSnapshotsFetcher,
+        "FuturesInstruments": MassiveFuturesInstrumentsFetcher,
+        "FuturesInfo": MassiveFuturesInfoFetcher,
+        "MassiveFuturesSchedules": MassiveFuturesSchedulesFetcher,
+        "MassiveFuturesSnapshot": MassiveFuturesSnapshotFetcher,
+        "MassiveFuturesTrades": MassiveFuturesTradesFetcher,
+        "MassiveFuturesQuotes": MassiveFuturesQuotesFetcher,
+        "MassiveFuturesMarketStatus": MassiveFuturesMarketStatusFetcher,
+        "MassiveFuturesExchanges": MassiveFuturesExchangesFetcher,
+        "MassiveCurrencyConversion": MassiveCurrencyConversionFetcher,
+        "MassiveCryptoLastTrade": MassiveCryptoLastTradeFetcher,
+        "MassiveForexLastQuote": MassiveForexLastQuoteFetcher,
+        "MassiveSma": MassiveSmaFetcher,
+        "MassiveEma": MassiveEmaFetcher,
+        "MassiveRsi": MassiveRsiFetcher,
+        "MassiveMacd": MassiveMacdFetcher,
     },
     repr_name="Massive",
 )
