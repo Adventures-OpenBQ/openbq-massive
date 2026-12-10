@@ -133,7 +133,7 @@ class MassiveFuturesInstrumentsData(FuturesInstrumentsData):
     settlement_method: str | None = Field(default=None, description="Settlement method.")
     settlement_type: str | None = Field(default=None, description="Settlement type.")
     provider_id: str | None = Field(default=None, description="Massive product identifier.")
-    last_updated: dateType | None = Field(default=None, description="Last updated.")
+    last_updated: datetime | None = Field(default=None, description="Last updated.")
 
 
 class MassiveFuturesInfoData(FuturesInfoData):

@@ -34,11 +34,12 @@ def _run(fetcher, params, creds):
 
 
 def test_instruments_from_products(mock_http, massive_credentials):
-    calls = mock_http({"results": [{"product_code": "ES", "name": "E-mini S&P", "trading_venue": "XCME", "date": "2025-07-07"}]})
+    calls = mock_http({"results": [{"product_code": "ES", "name": "E-mini S&P", "trading_venue": "XCME", "date": "2025-07-07", "last_updated": "2017-01-01T17:06:50-06:00"}]})
     (r,) = _run(MassiveFuturesInstrumentsFetcher, {"product_code": "ES"}, massive_credentials)
     assert calls[0]["url"].endswith("/futures/v1/products")
     assert calls[0]["params"]["product_code"] == "ES"
     assert isinstance(r, FuturesInstrumentsData) and r.product_code == "ES"
+    assert r.last_updated.year == 2017  # live API sends a full timestamp
 
 
 def test_info_symbol_from_ticker(mock_http, massive_credentials):
