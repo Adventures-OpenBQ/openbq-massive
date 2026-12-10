@@ -86,7 +86,7 @@ class MassiveForm13FHRData(Form13FHRData):
 class MassiveForm13FHRFetcher(Fetcher[Form13FHRQueryParams, list[MassiveForm13FHRData]]):
     """13F-HR holdings of one manager, identified by CIK.
 
-    Massive has no period filter, so rows are paged newest-first and paging stops once the
+    Massive has no period filter, so rows are paged newest-filing-first and paging stops once the
     requested period(s) are covered; a filer with more than 20000 rows is truncated.
     """
 
@@ -105,7 +105,7 @@ class MassiveForm13FHRFetcher(Fetcher[Form13FHRQueryParams, list[MassiveForm13FH
         query: Form13FHRQueryParams, credentials: dict[str, str] | None, **kwargs: Any
     ) -> list[dict]:
         """Return holdings of the requested period(s), newest first."""
-        params = {"filer_cik": query.symbol.zfill(10), "sort": "period.desc", "limit": 1000}
+        params = {"filer_cik": query.symbol.zfill(10), "sort": "filing_date.desc", "limit": 1000}
         want = query.limit or 1
         target = query.date.isoformat() if query.date else None
 

@@ -93,6 +93,7 @@ def test_form13fhr(mock_http, massive_credentials):
     (r,) = _run(MassiveForm13FHRFetcher, {"symbol": "1067983"}, massive_credentials)
     assert calls[0]["url"].endswith("/stocks/filings/vX/13-F")
     assert calls[0]["params"]["filer_cik"] == "0001067983"
+    assert calls[0]["params"]["sort"] == "filing_date.desc"  # only sortable column live
     assert (r.cusip, r.issuer, r.value, r.principal_amount) == ("037833100", "APPLE INC", 5000, 25)
     assert (r.period_ending, r.asset_class, r.security_type, r.option_type) == (date(2025, 3, 31), "COM", "SH", "call")
     (r2,) = _run(MassiveForm13FHRFetcher, {"symbol": "1067983", "date": date(2024, 12, 31)}, massive_credentials)
