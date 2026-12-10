@@ -10,6 +10,17 @@ from openbq_massive.models.aggregates_extra import (
     MassiveDailyTickerSummaryFetcher,
     MassivePreviousDayBarFetcher,
 )
+from openbq_massive.models.calendar import (
+    MassiveCalendarDividendFetcher,
+    MassiveCalendarIpoFetcher,
+    MassiveCalendarSplitsFetcher,
+)
+from openbq_massive.models.corporate_actions import (
+    MassiveHistoricalDividendsFetcher,
+    MassiveHistoricalSplitsFetcher,
+    MassiveReferenceDividendsFetcher,
+    MassiveReferenceSplitsFetcher,
+)
 from openbq_massive.models.crypto_search import MassiveCryptoSearchFetcher
 from openbq_massive.models.crypto_historical import MassiveCryptoHistoricalFetcher
 from openbq_massive.models.currency import (
@@ -106,6 +117,13 @@ massive_provider = Provider(
         "ShortVolume": MassiveShortVolumeFetcher,
         "ShareStatistics": MassiveShareStatisticsFetcher,
         "MassiveShortInterest": MassiveShortInterestFetcher,
+        "HistoricalDividends": MassiveHistoricalDividendsFetcher,
+        "CalendarDividend": MassiveCalendarDividendFetcher,
+        "HistoricalSplits": MassiveHistoricalSplitsFetcher,
+        "CalendarSplits": MassiveCalendarSplitsFetcher,
+        "CalendarIpo": MassiveCalendarIpoFetcher,
+        "MassiveReferenceDividends": MassiveReferenceDividendsFetcher,
+        "MassiveReferenceSplits": MassiveReferenceSplitsFetcher,
     },
     repr_name="Massive",
 )
