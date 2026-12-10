@@ -22,7 +22,7 @@ from openbb_core.provider.standard_models.calendar_splits import (
 from pydantic import Field
 
 from openbq_massive.models._client import massive_get
-from openbq_massive.models.corporate_actions import DIVIDENDS, SPLITS, date_range, split_ratio
+from openbq_massive.models.corporate_actions import DIVIDENDS, SPLITS, date_range
 
 IPOS = "/vX/reference/ipos"
 
@@ -119,8 +119,8 @@ class MassiveCalendarSplitsFetcher(
             CalendarSplitsData(
                 date=r["execution_date"],
                 symbol=r["ticker"],
-                numerator=split_ratio(r)["numerator"],
-                denominator=split_ratio(r)["denominator"],
+                numerator=r["split_to"],
+                denominator=r["split_from"],
             )
             for r in data
         ]
@@ -170,7 +170,7 @@ class MassiveCalendarIpoFetcher(
             "sort": "listing_date",
             "order": "asc",
         }
-        params.update(date_range("listing_date", query.start_date, query.end_date))
+        params.update(date_range("listing_date", query.start_date or dateType.today(), query.end_date))
         return await massive_get(credentials, IPOS, params, limit=query.limit)
 
     @staticmethod

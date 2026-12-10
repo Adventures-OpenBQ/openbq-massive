@@ -110,3 +110,9 @@ def test_registered_and_doc_endpoints_in_fixture():
     covered = {p for f in FETCHERS.values() for p in f.doc_endpoints}
     assert {f"rest/stocks/corporate-actions/{n}" for n in
             ("dividends", "splits", "ipos", "reference-dividends", "reference-splits")} <= covered
+
+
+def test_calendar_ipo_defaults_to_today(mock_http, massive_credentials):
+    calls = mock_http({"results": [{"ticker": "NEWCO", "listing_date": "2026-03-01"}]})
+    _run(MassiveCalendarIpoFetcher, {}, massive_credentials)
+    assert calls[0]["params"]["listing_date.gte"] == date.today().isoformat()
