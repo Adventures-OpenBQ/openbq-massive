@@ -69,6 +69,16 @@ from openbq_massive.models.market_operations import (
 )
 from openbq_massive.models.movers import MassiveMarketMoversFetcher
 from openbq_massive.models.nbbo import MassiveEquityNBBOFetcher
+from openbq_massive.models.etf import (
+    MassiveEtfHoldingsFetcher,
+    MassiveEtfInfoFetcher,
+    MassiveEtfSearchFetcher,
+)
+from openbq_massive.models.etf_global import (
+    MassiveEtfAnalyticsFetcher,
+    MassiveEtfFundFlowsFetcher,
+    MassiveEtfTaxonomiesFetcher,
+)
 from openbq_massive.models.quote import MassiveEquityQuoteFetcher
 from openbq_massive.models.reference import (
     MassiveEquityInfoFetcher,
@@ -151,6 +161,12 @@ massive_provider = Provider(
         "MassiveForm3": MassiveForm3Fetcher,
         "MassiveInsiderHoldings": MassiveInsiderHoldingsFetcher,
         "MassiveInsiderActivity": MassiveInsiderActivityFetcher,
+        "EtfHoldings": MassiveEtfHoldingsFetcher,
+        "EtfInfo": MassiveEtfInfoFetcher,
+        "EtfSearch": MassiveEtfSearchFetcher,
+        "MassiveEtfFundFlows": MassiveEtfFundFlowsFetcher,
+        "MassiveEtfAnalytics": MassiveEtfAnalyticsFetcher,
+        "MassiveEtfTaxonomies": MassiveEtfTaxonomiesFetcher,
     },
     repr_name="Massive",
 )
