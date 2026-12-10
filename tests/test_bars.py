@@ -216,7 +216,7 @@ def test_previous_day_bar_path(mock_http, massive_credentials):
 def test_previous_day_bar_rejects_futures():
     q = MassivePreviousDayBarFetcher.transform_query({"symbol": "ESZ4", "market": "futures"})
     with pytest.raises(OpenBBError):
-        run_async(MassivePreviousDayBarFetcher.aextract_data, q, {"massive_api_key": "x"})
+        run_async(MassivePreviousDayBarFetcher.aextract_data, q, {"massive_api_key": "PLACEHOLDER"})
 
 
 def test_daily_market_summary_paths_and_rejection(mock_http, massive_credentials):
@@ -287,7 +287,7 @@ def test_daily_ticker_summary_rejects_forex():
         {"symbol": "EURUSD", "market": "fx", "date": "2024-01-02"}
     )
     with pytest.raises(OpenBBError):
-        run_async(MassiveDailyTickerSummaryFetcher.aextract_data, q, {"massive_api_key": "x"})
+        run_async(MassiveDailyTickerSummaryFetcher.aextract_data, q, {"massive_api_key": "PLACEHOLDER"})
 
 
 def test_doc_endpoints_are_valid_paths():

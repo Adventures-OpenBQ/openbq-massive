@@ -101,7 +101,7 @@ def test_key_only_in_header_never_in_url():
     async def fake(url, **kw):
         captured["url"] = url; captured["headers"] = kw.get("headers", {})
         return {"results": [{"x": 1}], "status": "OK"}
-    rows = run_async(massive_get, {"massive_api_key": "SECRET"}, "/v3/reference/tickers",
+    rows = run_async(massive_get, {"massive_api_key": "PLACEHOLDER"}, "/v3/reference/tickers",
                      {"market": "stocks"}, patch_request=fake)  # see conftest patch helper
     assert "SECRET" not in captured["url"]
     assert captured["headers"]["Authorization"] == "Bearer SECRET"
