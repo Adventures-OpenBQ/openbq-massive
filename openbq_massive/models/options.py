@@ -94,7 +94,7 @@ class MassiveOptionsChainsFetcher(Fetcher[OptionsChainsQueryParams, MassiveOptio
                 "close": day.get("close"),
                 "prev_close": day.get("previous_close"),
                 "change": day.get("change"),
-                "change_percent": day.get("change_percent"),
+                "change_percent": None if day.get("change_percent") is None else day["change_percent"] / 100,
                 "implied_volatility": r.get("implied_volatility"),
                 "delta": gr.get("delta"),
                 "gamma": gr.get("gamma"),
@@ -207,7 +207,7 @@ class MassiveOptionsSnapshotsFetcher(Fetcher[MassiveOptionsSnapshotsQueryParams,
     ) -> list[dict]:
         """Return contract rows (one for ``options_ticker``, else the filtered list)."""
         if query.options_ticker:
-            body = await massive_get_object(credentials, f"{CONTRACTS}/{query.options_ticker}")
+            body = await massive_get_object(credentials, f"{CONTRACTS}/{query.options_ticker.upper()}")
             if not body.get("results"):
                 raise EmptyDataError()
             return [body["results"]]

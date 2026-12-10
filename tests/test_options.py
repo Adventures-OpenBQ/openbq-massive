@@ -56,6 +56,7 @@ def test_chains_columnar_and_standard(mock_http, massive_credentials):
     assert r.expiration == [date(2022, 1, 21)] * 2
     assert r.strike == [150, 140] and r.option_type == ["call", "put"]
     assert r.underlying_price == [147, None] and r.volume == [868, None]
+    assert r.change_percent == [pytest.approx(0.0676), None]
     assert r.bid == [120.28, None] and r.delta == [1, None] and r.open_interest == [1543, 7]
     assert r.last_trade_time[0].year == 2023 and r.bid_time[0].year == 2020
     assert len(r.model_dump()) == 2  # serialises to row records
@@ -91,7 +92,7 @@ def test_snapshots_list_fills_required_with_null_prices(mock_http, massive_crede
 
 def test_snapshots_overview_path(mock_http, massive_credentials):
     calls = mock_http({"results": CONTRACT})
-    r = _run(MassiveOptionsSnapshotsFetcher, {"options_ticker": "O:AAPL211119C00085000"}, massive_credentials)
+    r = _run(MassiveOptionsSnapshotsFetcher, {"options_ticker": "o:aapl211119c00085000"}, massive_credentials)
     assert calls[0]["url"].endswith("/v3/reference/options/contracts/O:AAPL211119C00085000")
     assert r.contract_symbol == ["O:AAPL211119C00085000"]
 
