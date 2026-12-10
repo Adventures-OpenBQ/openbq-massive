@@ -79,6 +79,11 @@ from openbq_massive.models.etf_global import (
     MassiveEtfFundFlowsFetcher,
     MassiveEtfTaxonomiesFetcher,
 )
+from openbq_massive.models.options import (
+    MassiveOptionsChainsFetcher,
+    MassiveOptionsSnapshotsFetcher,
+    MassiveOptionsUnusualFetcher,
+)
 from openbq_massive.models.quote import MassiveEquityQuoteFetcher
 from openbq_massive.models.reference import (
     MassiveEquityInfoFetcher,
@@ -167,6 +172,9 @@ massive_provider = Provider(
         "MassiveEtfFundFlows": MassiveEtfFundFlowsFetcher,
         "MassiveEtfAnalytics": MassiveEtfAnalyticsFetcher,
         "MassiveEtfTaxonomies": MassiveEtfTaxonomiesFetcher,
+        "OptionsChains": MassiveOptionsChainsFetcher,
+        "OptionsUnusual": MassiveOptionsUnusualFetcher,
+        "OptionsSnapshots": MassiveOptionsSnapshotsFetcher,
     },
     repr_name="Massive",
 )
