@@ -10,6 +10,7 @@ the environment, passed only as a fetcher credential, and scrubbed from any fail
 import asyncio
 import os
 import time
+import warnings
 from datetime import date, timedelta
 
 import pytest
@@ -31,7 +32,8 @@ _D = massive_provider.fetcher_dict
 # Own fetchers only: skip the `Massive<Std>` aliases of standard keys.
 OWN_KEYS = [k for k, v in _D.items() if not (k.startswith("Massive") and _D.get(k[7:]) is v)]
 
-# Routes this key is known not to be entitled to (Global Constraints).
+# Routes this key is known not to be entitled to (Global Constraints, ruling R14): the entitlement
+# error is expected, but data is also accepted (the plan may have changed) and flagged loudly.
 KNOWN_403 = {
     "MassiveEtfAnalytics",
     "OptionsChains",
@@ -154,16 +156,29 @@ OUTCOMES: dict[str, tuple[str, int, str]] = {}
 def _pace(request):
     yield
     futures = "Futures" in request.node.name  # futures endpoints 429 at the default pace
-    time.sleep(13.0 if futures else PAUSE_SECONDS)  # stay under Massive's rate limit; no retry loops
+    time.sleep(
+        13.0 if futures else PAUSE_SECONDS
+    )  # stay under Massive's rate limit; no retry loops
 
 
 @pytest.fixture(scope="module", autouse=True)
-def _summary():
+def _summary(request):
     yield
-    print("\nLIVE ROUTE SUMMARY (key | outcome | rows | note)")
+    # Handed to pytest_terminal_summary (tests/conftest.py) so it shows without -s.
+    lines = []
+    unexpected = [k for k in OWN_KEYS if OUTCOMES.get(k, ("",))[0] == "entitlement-UNEXPECTED"]
+    known_data = [
+        k for k in OWN_KEYS if OUTCOMES.get(k, ("",))[0] == "data-UNEXPECTED-for-known-403"
+    ]
+    if unexpected:
+        lines.append(f"UNEXPECTED entitlement errors ({len(unexpected)}): {', '.join(unexpected)}")
+    if known_data:
+        lines.append(f"KNOWN-403 routes returned DATA ({len(known_data)}): {', '.join(known_data)}")
+    lines.append("key | outcome | rows | note")
     for key in OWN_KEYS:
         outcome, rows, note = OUTCOMES.get(key, ("NOT-RUN", 0, ""))
-        print(f"ROUTE {key} | {outcome} | {rows} | {note[:160]}")
+        lines.append(f"ROUTE {key} | {outcome} | {rows} | {note[:160]}")
+    request.config.live_summary = lines
 
 
 def _scrub(text: str) -> str:
@@ -206,6 +221,8 @@ def test_route(key):
         )
         assert detail, f"{key}: UnauthorizedError carried no message"
         return
+    if key in KNOWN_403:  # accepted, but loud: the entitlement may have changed
+        warnings.warn(f"{key}: known-403 route returned {detail} rows of data", stacklevel=1)
     OUTCOMES[key] = ("data-UNEXPECTED-for-known-403" if key in KNOWN_403 else "data", detail, "")
     assert detail > 0, f"{key}: no rows"
 

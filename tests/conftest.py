@@ -43,3 +43,15 @@ def mock_http(monkeypatch):
         return calls
 
     return install
+
+
+def pytest_terminal_summary(terminalreporter, exitstatus, config):
+    """Print the live-suite route summary (set by tests/test_network.py); no-op offline."""
+    lines = getattr(config, "live_summary", None)
+    if not lines:
+        return
+    terminalreporter.section("live Massive route summary")
+    for line in lines:
+        terminalreporter.write_line(
+            line, red=line.startswith(("UNEXPECTED", "KNOWN-403")), bold=True
+        )

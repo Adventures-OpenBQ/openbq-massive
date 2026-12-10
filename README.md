@@ -125,7 +125,7 @@ Massive-specific fetchers (42), no standard model and no mirror route:
 
 ## Entitlements
 
-The key this was built against is entitled to Stocks and to ETF Global constituents, fund flows, profiles and taxonomies. It gets 403 on ETF Global analytics, the options chain snapshot, indices bars and snapshots, crypto trades, and forex quotes / last quote. Those calls surface as `UnauthorizedError` carrying Massive's message. Your plan may differ.
+The key this was built against is entitled to Stocks and to ETF Global constituents, fund flows, profiles and taxonomies. It gets 403 on ETF Global analytics, the options chain snapshot, indices bars and snapshots, crypto trades, and forex quotes / last quote. Those calls surface as `UnauthorizedError` carrying Massive's message. Your plan may differ: the live suite accepts either that error or data on these routes, and flags data (an entitlement change) loudly in its summary and as a warning.
 
 ## Known deviations
 
@@ -143,7 +143,7 @@ Offline (mocked HTTP only):
 .venv/bin/python scripts/smoke.py
 ```
 
-Live, against the real API (the env file contains `MASSIVE_API_KEY=op://Private/Massive/MASSIVE_API_KEY`; `tests/test_network.py` is added in a later task):
+Live, against the real API (the env file contains `MASSIVE_API_KEY=op://Private/Massive/MASSIVE_API_KEY`; the per-route summary and any UNEXPECTED entitlement headline print after the results, no `-s` needed):
 
 ```
 op run --env-file=<file> -- .venv/bin/pytest tests/test_network.py -m network -v

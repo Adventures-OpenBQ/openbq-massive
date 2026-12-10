@@ -31,7 +31,7 @@ async def etf_rows(credentials: dict[str, str] | None, path: str, params: dict, 
 
 
 async def latest_snapshot(credentials: dict[str, str] | None, path: str, ticker: str | None = None) -> dict:
-    """Rows of the newest effective date (for ``ticker``, or the whole universe)."""
+    """Rows of the effective date on the most recently processed row (for ``ticker``, or all)."""
     (newest,) = await etf_rows(credentials, path, {"composite_ticker": ticker}, 1)
     params = {"composite_ticker": ticker, "effective_date": newest["effective_date"]}
     return await etf_rows(credentials, path, params, None)
