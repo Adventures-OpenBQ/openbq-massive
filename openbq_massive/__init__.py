@@ -29,6 +29,20 @@ from openbq_massive.models.currency import (
 )
 from openbq_massive.models.currency_historical import MassiveCurrencyHistoricalFetcher
 from openbq_massive.models.equity_historical import MassiveEquityHistoricalFetcher
+from openbq_massive.models.filings import MassiveCompanyFilingsFetcher, MassiveForm13FHRFetcher
+from openbq_massive.models.filings_text import (
+    MassiveDisclosureCategoriesFetcher,
+    MassiveEightKDisclosuresFetcher,
+    MassiveEightKTextFetcher,
+    MassiveForm3Fetcher,
+    MassiveInsiderActivityFetcher,
+    MassiveInsiderHoldingsFetcher,
+    MassiveRiskCategoriesFetcher,
+    MassiveRiskFactorsFetcher,
+    MassiveTenKSectionsFetcher,
+)
+from openbq_massive.models.insider import MassiveInsiderTradingFetcher
+from openbq_massive.models.news import MassiveCompanyNewsFetcher
 from openbq_massive.models.futures_historical import MassiveFuturesHistoricalFetcher
 from openbq_massive.models.fundamental import (
     MassiveBalanceSheetFetcher,
@@ -124,6 +138,19 @@ massive_provider = Provider(
         "CalendarIpo": MassiveCalendarIpoFetcher,
         "MassiveReferenceDividends": MassiveReferenceDividendsFetcher,
         "MassiveReferenceSplits": MassiveReferenceSplitsFetcher,
+        "CompanyNews": MassiveCompanyNewsFetcher,
+        "CompanyFilings": MassiveCompanyFilingsFetcher,
+        "InsiderTrading": MassiveInsiderTradingFetcher,
+        "Form13FHR": MassiveForm13FHRFetcher,
+        "MassiveTenKSections": MassiveTenKSectionsFetcher,
+        "MassiveEightKText": MassiveEightKTextFetcher,
+        "MassiveEightKDisclosures": MassiveEightKDisclosuresFetcher,
+        "MassiveRiskFactors": MassiveRiskFactorsFetcher,
+        "MassiveRiskCategories": MassiveRiskCategoriesFetcher,
+        "MassiveDisclosureCategories": MassiveDisclosureCategoriesFetcher,
+        "MassiveForm3": MassiveForm3Fetcher,
+        "MassiveInsiderHoldings": MassiveInsiderHoldingsFetcher,
+        "MassiveInsiderActivity": MassiveInsiderActivityFetcher,
     },
     repr_name="Massive",
 )
