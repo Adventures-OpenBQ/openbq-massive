@@ -15,6 +15,14 @@ from openbq_massive.models.currency_historical import MassiveCurrencyHistoricalF
 from openbq_massive.models.equity_historical import MassiveEquityHistoricalFetcher
 from openbq_massive.models.futures_historical import MassiveFuturesHistoricalFetcher
 from openbq_massive.models.index_historical import MassiveIndexHistoricalFetcher
+from openbq_massive.models.movers import MassiveMarketMoversFetcher
+from openbq_massive.models.nbbo import MassiveEquityNBBOFetcher
+from openbq_massive.models.quote import MassiveEquityQuoteFetcher
+from openbq_massive.models.snapshots import (
+    MassiveCryptoSnapshotFetcher,
+    MassiveMarketSnapshotsFetcher,
+)
+from openbq_massive.models.trades import MassiveLastTradeFetcher, MassiveTradesFetcher
 
 massive_provider = Provider(
     name="massive",
@@ -35,6 +43,13 @@ massive_provider = Provider(
         "MassivePreviousDayBar": MassivePreviousDayBarFetcher,
         "MassiveDailyMarketSummary": MassiveDailyMarketSummaryFetcher,
         "MassiveDailyTickerSummary": MassiveDailyTickerSummaryFetcher,
+        "EquityQuote": MassiveEquityQuoteFetcher,
+        "MarketSnapshots": MassiveMarketSnapshotsFetcher,
+        "MarketMovers": MassiveMarketMoversFetcher,
+        "EquityNBBO": MassiveEquityNBBOFetcher,
+        "MassiveTrades": MassiveTradesFetcher,
+        "MassiveLastTrade": MassiveLastTradeFetcher,
+        "MassiveCryptoSnapshot": MassiveCryptoSnapshotFetcher,
     },
     repr_name="Massive",
 )
