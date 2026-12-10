@@ -5,7 +5,7 @@
 """Offline smoke check: the provider and mirror router import and are consistent. No network, no key."""
 import sys
 
-EXPECTED_FETCHERS = 126  # 85 own keys + 41 massive-only aliases of the standard ones
+EXPECTED_FETCHERS = 126  # 84 own keys + 42 massive-only aliases of the standard ones
 
 
 def main() -> int:

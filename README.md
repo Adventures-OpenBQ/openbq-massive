@@ -25,99 +25,101 @@ Each mirror route is the standard route restricted to Massive: same rows, errors
 
 ## Endpoints
 
-Standard fetchers (41), generated from `massive_provider.fetcher_dict` and `MIRRORS`:
+All paths are on `https://api.massive.com`, taken from the fetchers' request code. A fetcher that lists several paths calls all of them (or one of them, by asset class or arguments).
 
-| Standard model | Massive endpoint (docs path) | obb.massive route |
+Standard-model fetchers (42). Those with a route have an `obb.massive.*` mirror; `MarketMovers` has no mirror route because no installed router exposes it:
+
+| Standard model | Massive REST path | obb.massive route |
 |---|---|---|
-| EquityHistorical | `rest/stocks/aggregates/custom-bars`, `rest/indices/aggregates/custom-bars`, `rest/options/aggregates/custom-bars` | `/equity/price/historical` |
-| EtfHistorical | `rest/stocks/aggregates/custom-bars`, `rest/indices/aggregates/custom-bars`, `rest/options/aggregates/custom-bars` | `/etf/historical` |
-| CryptoHistorical | `rest/crypto/aggregates/custom-bars` | `/crypto/price/historical` |
-| CurrencyHistorical | `rest/forex/aggregates/custom-bars` | `/currency/price/historical` |
-| IndexHistorical | `rest/indices/aggregates/custom-bars` | `/index/price/historical` |
-| FuturesHistorical | `rest/futures/aggregates` | `/derivatives/futures/historical` |
-| EquityQuote | `rest/stocks/snapshots/single-ticker-snapshot`, `rest/stocks/trades-quotes/last-quote` | `/equity/price/quote` |
-| MarketSnapshots | `rest/stocks/snapshots/full-market-snapshot` | `/equity/market_snapshots` |
-| EquityNBBO | `rest/stocks/trades-quotes/quotes` | `/equity/price/nbbo` |
-| EquityInfo | `rest/stocks/tickers/ticker-overview` | `/equity/profile` |
-| EquitySearch | `rest/stocks/tickers/all-tickers` | `/equity/search` |
-| EquityPeers | `rest/stocks/tickers/related-tickers` | `/equity/compare/peers` |
-| CurrencyPairs | `rest/forex/tickers/all-tickers` | `/currency/search` |
-| CurrencySnapshots | `rest/forex/snapshots/full-market-snapshot` | `/currency/snapshots` |
-| CryptoSearch | `rest/crypto/tickers/all-tickers` | `/crypto/search` |
-| AvailableIndices | `rest/indices/tickers/all-tickers` | `/index/available` |
-| IndexSearch | `rest/indices/tickers/all-tickers` | `/index/search` |
-| IndexSnapshots | `rest/indices/snapshots/indices-snapshot` | `/index/snapshots` |
-| IncomeStatement | `rest/stocks/fundamentals/income-statements` | `/equity/fundamental/income` |
-| BalanceSheet | `rest/stocks/fundamentals/balance-sheets` | `/equity/fundamental/balance` |
-| CashFlowStatement | `rest/stocks/fundamentals/cash-flow-statements` | `/equity/fundamental/cash` |
-| FinancialRatios | `rest/stocks/fundamentals/ratios` | `/equity/fundamental/ratios` |
-| ShortVolume | `rest/stocks/fundamentals/short-volume` | `/equity/shorts/short_volume` |
-| ShareStatistics | `rest/stocks/fundamentals/float` | `/equity/ownership/share_statistics` |
-| HistoricalDividends | `rest/stocks/corporate-actions/dividends` | `/equity/fundamental/dividends` |
-| CalendarDividend | `rest/stocks/corporate-actions/dividends` | `/equity/calendar/dividend` |
-| HistoricalSplits | `rest/stocks/corporate-actions/splits` | `/equity/fundamental/historical_splits` |
-| CalendarSplits | `rest/stocks/corporate-actions/splits` | `/equity/calendar/splits` |
-| CalendarIpo | `rest/stocks/corporate-actions/ipos` | `/equity/calendar/ipo` |
-| CompanyNews | `rest/stocks/news` | `/news/company` |
-| CompanyFilings | `rest/stocks/filings/index` | `/equity/fundamental/filings` |
-| InsiderTrading | `rest/stocks/filings/form-4` | `/equity/ownership/insider_trading` |
-| Form13FHR | `rest/stocks/filings/13-f-filings` | `/equity/ownership/form_13f` |
-| EtfHoldings | `rest/partners/etf-global/constituents` | `/etf/holdings` |
-| EtfInfo | `rest/partners/etf-global/profiles` | `/etf/info` |
-| EtfSearch | `rest/partners/etf-global/profiles` | `/etf/search` |
-| OptionsChains | `rest/options/snapshots/option-chain-snapshot` | `/derivatives/options/chains` |
-| OptionsUnusual | `rest/options/unusual-options-activity/unusual-trades` | `/derivatives/options/unusual` |
-| OptionsSnapshots | `rest/options/contracts/all-contracts`, `rest/options/contracts/contract-overview` | `/derivatives/options/snapshots` |
-| FuturesInstruments | `rest/futures/products` | `/derivatives/futures/instruments` |
+| EquityHistorical | `/v2/aggs/ticker/{ticker}/range/{multiplier}/{timespan}/{from}/{to}` | `/equity/price/historical` |
+| EtfHistorical | `/v2/aggs/ticker/{ticker}/range/{multiplier}/{timespan}/{from}/{to}` | `/etf/historical` |
+| CryptoHistorical | `/v2/aggs/ticker/{ticker}/range/{multiplier}/{timespan}/{from}/{to}` | `/crypto/price/historical` |
+| CurrencyHistorical | `/v2/aggs/ticker/{ticker}/range/{multiplier}/{timespan}/{from}/{to}` | `/currency/price/historical` |
+| IndexHistorical | `/v2/aggs/ticker/{ticker}/range/{multiplier}/{timespan}/{from}/{to}` | `/index/price/historical` |
+| FuturesHistorical | `/futures/v1/aggs/{ticker}` | `/derivatives/futures/historical` |
+| EquityQuote | `/v2/last/nbbo/{ticker}`<br>`/v2/snapshot/locale/us/markets/stocks/tickers/{ticker}` | `/equity/price/quote` |
+| MarketSnapshots | `/v2/snapshot/locale/us/markets/stocks/tickers` | `/equity/market_snapshots` |
+| MarketMovers | `/v2/snapshot/locale/us/markets/stocks/{direction}` | no mirror route |
+| EquityNBBO | `/v3/quotes/{ticker}` | `/equity/price/nbbo` |
+| EquityInfo | `/v3/reference/tickers/{ticker}` | `/equity/profile` |
+| EquitySearch | `/v3/reference/tickers` | `/equity/search` |
+| EquityPeers | `/v1/related-companies/{ticker}` | `/equity/compare/peers` |
+| CurrencyPairs | `/v3/reference/tickers` | `/currency/search` |
+| CurrencySnapshots | `/v2/snapshot/locale/global/markets/forex/tickers` | `/currency/snapshots` |
+| CryptoSearch | `/v3/reference/tickers` | `/crypto/search` |
+| AvailableIndices | `/v3/reference/tickers` | `/index/available` |
+| IndexSearch | `/v3/reference/tickers` | `/index/search` |
+| IndexSnapshots | `/v3/snapshot/indices` | `/index/snapshots` |
+| IncomeStatement | `/stocks/financials/v1/income-statements` | `/equity/fundamental/income` |
+| BalanceSheet | `/stocks/financials/v1/balance-sheets` | `/equity/fundamental/balance` |
+| CashFlowStatement | `/stocks/financials/v1/cash-flow-statements` | `/equity/fundamental/cash` |
+| FinancialRatios | `/stocks/financials/v1/ratios` | `/equity/fundamental/ratios` |
+| ShortVolume | `/stocks/v1/short-volume` | `/equity/shorts/short_volume` |
+| ShareStatistics | `/stocks/vX/float` | `/equity/ownership/share_statistics` |
+| HistoricalDividends | `/stocks/v1/dividends` | `/equity/fundamental/dividends` |
+| CalendarDividend | `/stocks/v1/dividends` | `/equity/calendar/dividend` |
+| HistoricalSplits | `/stocks/v1/splits` | `/equity/fundamental/historical_splits` |
+| CalendarSplits | `/stocks/v1/splits` | `/equity/calendar/splits` |
+| CalendarIpo | `/vX/reference/ipos` | `/equity/calendar/ipo` |
+| CompanyNews | `/v2/reference/news` | `/news/company` |
+| CompanyFilings | `/stocks/filings/vX/index` | `/equity/fundamental/filings` |
+| InsiderTrading | `/stocks/filings/vX/form-4` | `/equity/ownership/insider_trading` |
+| Form13FHR | `/stocks/filings/vX/13-F` | `/equity/ownership/form_13f` |
+| EtfHoldings | `/etf-global/v1/constituents` | `/etf/holdings` |
+| EtfInfo | `/etf-global/v1/profiles` | `/etf/info` |
+| EtfSearch | `/etf-global/v1/profiles` | `/etf/search` |
+| OptionsChains | `/v3/snapshot/options/{underlying}` | `/derivatives/options/chains` |
+| OptionsUnusual | `/options/v1/unusual-trades` | `/derivatives/options/unusual` |
+| OptionsSnapshots | `/v3/reference/options/contracts/{options_ticker}`<br>`/v3/reference/options/contracts` | `/derivatives/options/snapshots` |
+| FuturesInstruments | `/futures/v1/products` | `/derivatives/futures/instruments` |
+| FuturesInfo | `/futures/v1/contracts` | `/derivatives/futures/info` |
 
-Massive-specific fetchers (44), no standard model:
+Massive-specific fetchers (42), no standard model and no mirror route:
 
-| Key | Massive endpoint (docs path) |
+| Key | Massive REST path |
 |---|---|
-| MassivePreviousDayBar | `rest/stocks/aggregates/previous-day-bar`, `rest/options/aggregates/previous-day-bar`, `rest/indices/aggregates/previous-day-bar`, `rest/forex/aggregates/previous-day-bar`, `rest/crypto/aggregates/previous-day-bar` |
-| MassiveDailyMarketSummary | `rest/stocks/aggregates/daily-market-summary`, `rest/forex/aggregates/daily-market-summary`, `rest/crypto/aggregates/daily-market-summary` |
-| MassiveDailyTickerSummary | `rest/stocks/aggregates/daily-ticker-summary`, `rest/crypto/aggregates/daily-ticker-summary`, `rest/indices/aggregates/daily-ticker-summary`, `rest/options/aggregates/daily-ticker-summary` |
-| MarketMovers | `rest/stocks/snapshots/top-market-movers` |
-| MassiveTrades | `rest/stocks/trades-quotes/trades` |
-| MassiveLastTrade | `rest/stocks/trades-quotes/last-trade` |
-| MassiveCryptoSnapshot | `rest/crypto/snapshots/full-market-snapshot` |
-| MassiveTickerTypes | `rest/stocks/tickers/ticker-types`, `rest/forex/tickers/ticker-types` |
-| MassiveTickerEvents | `rest/stocks/corporate-actions/ticker-events` |
-| MassiveMarketStatus | `rest/stocks/market-operations/market-status`, `rest/options/market-operations/market-status`, `rest/crypto/market-operations/market-status`, `rest/forex/market-operations/market-status`, `rest/indices/market-operations/market-status` |
-| MassiveMarketHolidays | `rest/stocks/market-operations/market-holidays`, `rest/options/market-operations/market-holidays`, `rest/crypto/market-operations/market-holidays`, `rest/forex/market-operations/market-holidays`, `rest/indices/market-operations/market-holidays` |
-| MassiveExchanges | `rest/stocks/market-operations/exchanges`, `rest/options/market-operations/exchanges`, `rest/crypto/market-operations/exchanges`, `rest/forex/market-operations/exchanges` |
-| MassiveConditionCodes | `rest/stocks/market-operations/condition-codes`, `rest/options/market-operations/condition-codes`, `rest/crypto/market-operations/condition-codes` |
-| MassiveShortInterest | `rest/stocks/fundamentals/short-interest` |
-| MassiveReferenceDividends | `rest/stocks/corporate-actions/reference-dividends` |
-| MassiveReferenceSplits | `rest/stocks/corporate-actions/reference-splits` |
-| MassiveTenKSections | `rest/stocks/filings/10-k-sections` |
-| MassiveEightKText | `rest/stocks/filings/8-k-text` |
-| MassiveEightKDisclosures | `rest/stocks/filings/8-k-disclosures` |
-| MassiveRiskFactors | `rest/stocks/filings/risk-factors` |
-| MassiveRiskCategories | `rest/stocks/filings/risk-categories` |
-| MassiveDisclosureCategories | `rest/stocks/filings/disclosure-categories` |
-| MassiveForm3 | `rest/stocks/filings/form-3` |
-| MassiveInsiderHoldings | `rest/stocks/filings/insider-holdings` |
-| MassiveInsiderActivity | `rest/stocks/filings/insider-activity` |
-| MassiveEtfFundFlows | `rest/partners/etf-global/fundflows` |
-| MassiveEtfAnalytics | `rest/partners/etf-global/analytics` |
-| MassiveEtfTaxonomies | `rest/partners/etf-global/taxonomies` |
-| MassiveFuturesSchedules | `rest/futures/schedules` |
-| MassiveFuturesSnapshot | `rest/futures/snapshots/contracts-snapshot` |
-| MassiveFuturesTrades | `rest/futures/trades-quotes/trades` |
-| MassiveFuturesQuotes | `rest/futures/trades-quotes/quotes` |
-| MassiveFuturesMarketStatus | `rest/futures/market-operations/market-status` |
-| MassiveFuturesExchanges | `rest/futures/market-operations/exchanges` |
-| MassiveCurrencyConversion | `rest/forex/currency-conversion` |
-| MassiveCryptoLastTrade | `rest/crypto/trades/last-trade` |
-| MassiveForexLastQuote | `rest/forex/quotes/last-quote` |
-| MassiveSma | `rest/stocks/technical-indicators/simple-moving-average` |
-| MassiveEma | `rest/stocks/technical-indicators/exponential-moving-average` |
-| MassiveRsi | `rest/stocks/technical-indicators/relative-strength-index` |
-| MassiveMacd | `rest/stocks/technical-indicators/moving-average-convergence-divergence` |
-| MassiveUnifiedSnapshot | `rest/stocks/snapshots/unified-snapshot`, `rest/crypto/snapshots/unified-snapshot`, `rest/forex/snapshots/unified-snapshot`, `rest/indices/snapshots/unified-snapshot`, `rest/options/snapshots/unified-snapshot` |
-| MassiveCryptoTrades | `rest/crypto/trades/trades` |
-| MassiveMarketMovers | `rest/stocks/snapshots/top-market-movers` |
+| MassivePreviousDayBar | `/v2/aggs/ticker/{ticker}/prev` |
+| MassiveDailyMarketSummary | `/v2/aggs/grouped/locale/{locale}/market/{market}/{date}` |
+| MassiveDailyTickerSummary | `/v1/open-close/{ticker}/{date}`<br>`/v1/open-close/crypto/{base}/{quote}/{date}` |
+| MassiveTrades | `/v3/trades/{ticker}` |
+| MassiveLastTrade | `/v2/last/trade/{ticker}` |
+| MassiveCryptoSnapshot | `/v2/snapshot/locale/global/markets/crypto/tickers` |
+| MassiveTickerTypes | `/v3/reference/tickers/types` |
+| MassiveTickerEvents | `/vX/reference/tickers/{ticker}/events` |
+| MassiveMarketStatus | `/v1/marketstatus/now` |
+| MassiveMarketHolidays | `/v1/marketstatus/upcoming` |
+| MassiveExchanges | `/v3/reference/exchanges` |
+| MassiveConditionCodes | `/v3/reference/conditions` |
+| MassiveShortInterest | `/stocks/v1/short-interest` |
+| MassiveReferenceDividends | `/v3/reference/dividends` |
+| MassiveReferenceSplits | `/v3/reference/splits` |
+| MassiveTenKSections | `/stocks/filings/10-K/vX/sections` |
+| MassiveEightKText | `/stocks/filings/8-K/vX/text` |
+| MassiveEightKDisclosures | `/stocks/filings/8-K/vX/disclosures` |
+| MassiveRiskFactors | `/stocks/filings/vX/risk-factors` |
+| MassiveRiskCategories | `/stocks/taxonomies/vX/risk-factors` |
+| MassiveDisclosureCategories | `/stocks/taxonomies/vX/disclosures` |
+| MassiveForm3 | `/stocks/filings/vX/form-3` |
+| MassiveInsiderHoldings | `/stocks/insiders/vX/holdings` |
+| MassiveInsiderActivity | `/stocks/insiders/vX/activity` |
+| MassiveEtfFundFlows | `/etf-global/v1/fund-flows` |
+| MassiveEtfAnalytics | `/etf-global/v1/analytics` |
+| MassiveEtfTaxonomies | `/etf-global/v1/taxonomies` |
+| MassiveFuturesSchedules | `/futures/v1/schedules` |
+| MassiveFuturesSnapshot | `/futures/v1/snapshot` |
+| MassiveFuturesTrades | `/futures/v1/trades/{symbol}` |
+| MassiveFuturesQuotes | `/futures/v1/quotes/{symbol}` |
+| MassiveFuturesMarketStatus | `/futures/v1/market-status` |
+| MassiveFuturesExchanges | `/futures/v1/exchanges` |
+| MassiveCurrencyConversion | `/v1/conversion/{from_currency}/{to_currency}` |
+| MassiveCryptoLastTrade | `/v1/last/crypto/{from_currency}/{to_currency}` |
+| MassiveForexLastQuote | `/v1/last_quote/currencies/{from_currency}/{to_currency}` |
+| MassiveSma | `/v1/indicators/sma/{symbol}` |
+| MassiveEma | `/v1/indicators/ema/{symbol}` |
+| MassiveRsi | `/v1/indicators/rsi/{symbol}` |
+| MassiveMacd | `/v1/indicators/macd/{symbol}` |
+| MassiveUnifiedSnapshot | `/v3/snapshot` |
+| MassiveCryptoTrades | `/v3/trades/{ticker}` |
 
 `EtfHistorical` is served by the equity bars fetcher.
 
