@@ -20,26 +20,12 @@ EXCLUDED = [
     (r"rest/options/admin-messages", "options exchange admin messages are out of scope"),
     (r"rest/(crypto|forex|indices|options)/technical-indicators/", "non-stock technical indicators"),
     (r"rest/(crypto|forex|indices)/tickers/ticker-overview", "non-stock ticker overview"),
-    (r"rest/options/trades-quotes/(last-trade|quotes)", "options last-trade/quotes"),
+    (r"rest/options/trades-quotes/", "options trades/last-trade/quotes: beyond the Goal-2 basics"),
     (r"rest/forex/quotes/quotes", "forex historical quotes"),
+    (r"rest/(crypto|forex)/snapshots/single-ticker-snapshot", "non-stock single-ticker snapshot"),
+    (r"rest/(crypto|forex)/snapshots/top-market-movers", "non-stock top market movers"),
+    (r"rest/options/snapshots/option-contract-snapshot", "single option contract snapshot"),
 ]
-
-# In scope, uncovered, awaiting a controller ruling (add a fetcher or exclude).
-# Listed explicitly so the gap is visible; the test fails once one gets covered.
-KNOWN_GAPS = {
-    "rest/stocks/snapshots/unified-snapshot",
-    "rest/crypto/snapshots/unified-snapshot",
-    "rest/forex/snapshots/unified-snapshot",
-    "rest/indices/snapshots/unified-snapshot",
-    "rest/options/snapshots/unified-snapshot",
-    "rest/crypto/snapshots/single-ticker-snapshot",
-    "rest/forex/snapshots/single-ticker-snapshot",
-    "rest/crypto/snapshots/top-market-movers",
-    "rest/forex/snapshots/top-market-movers",
-    "rest/options/snapshots/option-contract-snapshot",
-    "rest/options/trades-quotes/trades",
-    "rest/crypto/trades/trades",
-}
 
 COVERED = set()
 for _key, _fetcher in massive_provider.fetcher_dict.items():
@@ -63,4 +49,4 @@ def test_every_doc_endpoint_exists_in_docs():
 
 
 def test_every_docs_endpoint_is_covered():
-    assert IN_SCOPE - COVERED == KNOWN_GAPS, sorted((IN_SCOPE - COVERED) ^ KNOWN_GAPS)
+    assert not IN_SCOPE - COVERED, sorted(IN_SCOPE - COVERED)

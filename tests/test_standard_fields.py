@@ -44,6 +44,7 @@ MASSIVE_SPECIFIC = {
     "MassiveFuturesTrades", "MassiveFuturesQuotes", "MassiveFuturesMarketStatus",
     "MassiveFuturesExchanges", "MassiveCurrencyConversion", "MassiveCryptoLastTrade",
     "MassiveForexLastQuote", "MassiveSma", "MassiveEma", "MassiveRsi", "MassiveMacd",
+    "MassiveUnifiedSnapshot", "MassiveCryptoTrades",
 }  # fmt: skip
 
 # EtfHistorical is served by the equity bars fetcher: all standard fields, but

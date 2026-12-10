@@ -117,6 +117,10 @@ from openbq_massive.models.snapshots import (
     MassiveCryptoSnapshotFetcher,
     MassiveMarketSnapshotsFetcher,
 )
+from openbq_massive.models.unified import (
+    MassiveCryptoTradesFetcher,
+    MassiveUnifiedSnapshotFetcher,
+)
 from openbq_massive.models.trades import MassiveLastTradeFetcher, MassiveTradesFetcher
 
 massive_provider = Provider(
@@ -211,6 +215,8 @@ massive_provider = Provider(
         "MassiveEma": MassiveEmaFetcher,
         "MassiveRsi": MassiveRsiFetcher,
         "MassiveMacd": MassiveMacdFetcher,
+        "MassiveUnifiedSnapshot": MassiveUnifiedSnapshotFetcher,
+        "MassiveCryptoTrades": MassiveCryptoTradesFetcher,
     },
     repr_name="Massive",
 )
@@ -225,4 +231,8 @@ __all__ = ["massive_provider"]
 # (that would mint MassiveMassiveTrades). Must stay the last statement.
 for _std_key, _fetcher in list(massive_provider.fetcher_dict.items()):
     if not _std_key.startswith("Massive"):
+        assert f"Massive{_std_key}" not in massive_provider.fetcher_dict, (
+            f"alias collision: standard key {_std_key!r} would overwrite the existing "
+            f"Massive-specific key 'Massive{_std_key}'"
+        )
         massive_provider.fetcher_dict[f"Massive{_std_key}"] = _fetcher

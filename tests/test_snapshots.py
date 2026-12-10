@@ -104,3 +104,48 @@ def test_crypto_snapshot_ms_timestamps(mock_http, massive_credentials):
 def test_doc_endpoints_declared():
     assert "rest/stocks/snapshots/top-market-movers" in MassiveMarketMoversFetcher.doc_endpoints
     assert "rest/crypto/snapshots/full-market-snapshot" in MassiveCryptoSnapshotFetcher.doc_endpoints
+
+
+def test_unified_snapshot_passes_tickers_through(mock_http, massive_credentials):
+    from openbq_massive.models.unified import MassiveUnifiedSnapshotFetcher
+
+    body = {"results": [
+        {"ticker": "AAPL", "type": "stocks", "market_status": "open", "name": "Apple",
+         "session": {"close": 120.4}, "last_trade": {"price": 120.4}},
+        {"ticker": "X:BTCUSD", "type": "crypto", "market_status": "open",
+         "fmv": 1.5, "fmv_last_updated": 1636573458757383400},
+        {"ticker": "TSLAAPL", "error": "NOT_FOUND", "message": "Ticker not found."},
+    ]}  # fmt: skip
+    calls = mock_http(body)
+    rows = _run(
+        MassiveUnifiedSnapshotFetcher,
+        {"symbol": "AAPL,X:BTCUSD,TSLAAPL", "asset_type": "stocks", "limit": 3},
+        massive_credentials,
+    )
+    assert calls[0]["url"].endswith("/v3/snapshot")
+    assert calls[0]["params"]["ticker.any_of"] == "AAPL,X:BTCUSD,TSLAAPL"
+    assert calls[0]["params"]["type"] == "stocks"
+    assert [r.symbol for r in rows] == ["AAPL", "X:BTCUSD", "TSLAAPL"]
+    assert rows[0].session == {"close": 120.4} and rows[2].error == "NOT_FOUND"
+    assert rows[1].fmv_last_updated.year == 2021
+
+
+def test_unified_snapshot_covers_all_five_docs():
+    from openbq_massive.models.unified import MassiveUnifiedSnapshotFetcher
+
+    assert {p.split("/")[1] for p in MassiveUnifiedSnapshotFetcher.doc_endpoints} == {
+        "stocks", "crypto", "forex", "indices", "options"}  # fmt: skip
+
+
+def test_crypto_trades_qualifies_symbol(mock_http, massive_credentials):
+    from openbq_massive.models.unified import MassiveCryptoTradesFetcher
+
+    body = {"results": [{"price": 16700.5, "size": 0.01, "id": "9", "exchange": 1,
+                         "conditions": [2], "participant_timestamp": 1625097600123000000,
+                         "received_timestamp": 1625097600124000000}]}  # fmt: skip
+    calls = mock_http(body)
+    (t,) = _run(MassiveCryptoTradesFetcher, {"symbol": "btc-usd", "limit": 1}, massive_credentials)
+    assert calls[0]["url"].endswith("/v3/trades/X:BTCUSD")
+    assert (t.symbol, t.price, t.size, t.exchange, t.id) == ("BTC-USD", 16700.5, 0.01, 1, "9")
+    assert t.timestamp == datetime.fromtimestamp(1625097600.123, tz=timezone.utc)
+    assert t.received_timestamp > t.timestamp
