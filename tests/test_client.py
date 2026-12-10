@@ -134,3 +134,13 @@ def test_fetch_seam_returns_status_and_tolerates_non_json(monkeypatch):
 
     monkeypatch.setattr(_client, "amake_request", fake_amake)
     assert run_async(_client._fetch, "u", {}, None) == (502, {})
+
+
+def test_404_unknown_api_key_maps_to_unauthorized(mock_http, massive_credentials):
+    mock_http((404, {"message": "Unknown API Key"}))
+    with pytest.raises(UnauthorizedError, match="Unknown API Key"):
+        run_async(massive_get_object, massive_credentials, "/v1/x")
+    mock_http((404, {"message": "Ticker not found"}))
+    with pytest.raises(OpenBBError) as e:
+        run_async(massive_get_object, massive_credentials, "/v1/x")
+    assert not isinstance(e.value, UnauthorizedError)

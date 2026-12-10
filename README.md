@@ -123,6 +123,8 @@ Massive-specific fetchers (42), no standard model and no mirror route:
 
 `EtfHistorical` is served by the equity bars fetcher.
 
+An index symbol given as `^NAME` is sent to Massive as `I:NAME`, which is not always Massive's own ticker (the S&P 500 is `I:SPX`, not `I:GSPC`). Pass Massive's index ticker name after the caret (`^SPX`).
+
 ## Entitlements
 
 The key this was built against is entitled to Stocks and to ETF Global constituents, fund flows, profiles and taxonomies. It gets 403 on ETF Global analytics, the options chain snapshot, indices bars and snapshots, crypto trades, and forex quotes / last quote. Those calls surface as `UnauthorizedError` carrying Massive's message. Your plan may differ: the live suite accepts either that error or data on these routes, and flags data (an entitlement change) loudly in its summary and as a warning.

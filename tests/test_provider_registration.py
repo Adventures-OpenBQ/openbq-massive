@@ -11,9 +11,19 @@ def test_provider_identity():
 
 def test_entry_points_declared():
     import pathlib
-    import tomllib
+    import pytest
+
+    tomllib = pytest.importorskip("tomllib")  # stdlib from 3.11
 
     cfg = tomllib.loads(pathlib.Path("pyproject.toml").read_text())
     eps = cfg["project"]["entry-points"]
     assert eps["openbb_provider_extension"]["massive"] == "openbq_massive:massive_provider"
     assert eps["openbb_core_extension"]["massive"] == "openbq_massive.massive_router:router"
+
+
+def test_package_has_no_python_311_only_imports():
+    import pathlib
+    import re
+
+    for p in pathlib.Path("openbq_massive").rglob("*.py"):
+        assert not re.search(r"datetime import[^\n]*\bUTC\b|\btomllib\b", p.read_text()), p

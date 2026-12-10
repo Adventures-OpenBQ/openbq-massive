@@ -3,7 +3,7 @@
 
 """Massive options chains, unusual trades and contract reference as standard models."""
 
-from datetime import UTC, date, datetime
+from datetime import date, datetime, timezone
 from typing import Any
 
 from openbb_core.provider.abstract.fetcher import Fetcher
@@ -30,7 +30,7 @@ CONTRACTS = "/v3/reference/options/contracts"
 
 
 def _ts(ns: int | None) -> datetime | None:
-    return datetime.fromtimestamp(ns / 1e9, UTC) if ns else None
+    return datetime.fromtimestamp(ns / 1e9, timezone.utc) if ns else None
 
 
 def _g(d: dict | None, key: str) -> Any:

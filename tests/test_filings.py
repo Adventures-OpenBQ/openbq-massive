@@ -192,3 +192,11 @@ def test_text_fetchers_resolve_types_and_uppercase_symbol():
     assert MassiveForm3Fetcher.query_params_type.__name__ == "Form3QueryParams"
     assert MassiveForm3Fetcher.data_type.__name__ == "Form3Data"
     assert MassiveRiskFactorsFetcher.transform_query({"symbol": "aapl"}).symbol == "AAPL"
+
+
+def test_form13fhr_date_with_empty_page_is_empty_data_not_indexerror(mock_http, massive_credentials):
+    from openbb_core.provider.utils.errors import EmptyDataError
+
+    mock_http({"results": []})
+    with pytest.raises(EmptyDataError):
+        _run(MassiveForm13FHRFetcher, {"symbol": "1067983", "date": date(2024, 12, 31)}, massive_credentials)

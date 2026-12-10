@@ -64,18 +64,20 @@ class MassiveEquityNBBOFetcher(
         query: MassiveEquityNBBOQueryParams, data: list[dict], **kwargs: Any
     ) -> list[MassiveEquityNBBOData]:
         """Map quote rows (exchange IDs become strings)."""
+        required = ("ask_price", "ask_size", "ask_exchange", "bid_price", "bid_size", "bid_exchange")
         return [
             MassiveEquityNBBOData(
-                ask=r["ask_price"],
-                ask_size=r["ask_size"],
-                ask_exchange=str(r["ask_exchange"]),
-                bid=r["bid_price"],
-                bid_size=r["bid_size"],
-                bid_exchange=str(r["bid_exchange"]),
+                ask=r.get("ask_price"),
+                ask_size=r.get("ask_size"),
+                ask_exchange=str(r.get("ask_exchange")),
+                bid=r.get("bid_price"),
+                bid_size=r.get("bid_size"),
+                bid_exchange=str(r.get("bid_exchange")),
                 timestamp=to_dt(r.get("sip_timestamp")),
                 conditions=r.get("conditions"),
                 indicators=r.get("indicators"),
                 sequence_number=r.get("sequence_number"),
             )
             for r in data
+            if all(r.get(k) is not None for k in required)  # standard model requires these
         ]

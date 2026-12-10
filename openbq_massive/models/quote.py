@@ -4,8 +4,10 @@
 """Massive equity quote: last NBBO merged with the single-ticker snapshot."""
 
 import asyncio
+import warnings
 from typing import Any
 
+from openbb_core.app.model.abstract.warning import OpenBBWarning
 from openbb_core.provider.abstract.fetcher import Fetcher
 from openbb_core.provider.standard_models.equity_quote import (
     EquityQuoteData,
@@ -53,7 +55,16 @@ class MassiveEquityQuoteFetcher(
             return {"symbol": sym, "nbbo": nbbo.get("results") or {}, "snap": snap.get("ticker") or {}}
 
         symbols = [s.strip().upper() for s in query.symbol.split(",") if s.strip()]
-        return list(await asyncio.gather(*(one(s) for s in symbols)))
+        results = await asyncio.gather(*(one(s) for s in symbols), return_exceptions=True)
+        failed = [(s, r) for s, r in zip(symbols, results) if isinstance(r, Exception)]
+        if failed and len(failed) == len(results):
+            raise failed[0][1]
+        if failed:
+            warnings.warn(
+                "Massive quote failed for " + "; ".join(f"{s}: {e}" for s, e in failed),
+                OpenBBWarning,
+            )
+        return [r for r in results if not isinstance(r, Exception)]
 
     @staticmethod
     def transform_data(

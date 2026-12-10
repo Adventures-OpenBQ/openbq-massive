@@ -149,3 +149,53 @@ def test_crypto_trades_qualifies_symbol(mock_http, massive_credentials):
     assert (t.symbol, t.price, t.size, t.exchange, t.id) == ("BTC-USD", 16700.5, 0.01, 1, "9")
     assert t.timestamp == datetime.fromtimestamp(1625097600.123, tz=timezone.utc)
     assert t.received_timestamp > t.timestamp
+
+
+def _by_symbol_fake(monkeypatch, bad_status=403, bad_msg="NOT_ENTITLED", good=("AAPL",)):
+    from openbq_massive.models import _client
+
+    async def fake(url, headers, params):
+        if not any(f"/{g}" in url for g in good):
+            return bad_status, {"message": bad_msg}
+        if "/v2/last/nbbo/" in url:
+            return 200, {"results": {"P": 2, "S": 1, "p": 1, "s": 1}}
+        return 200, {"ticker": AAPL}
+
+    monkeypatch.setattr(_client, "_fetch", fake)
+
+
+def test_equity_quote_partial_failure_warns_and_keeps_good_rows(monkeypatch, massive_credentials):
+    from openbb_core.app.model.abstract.warning import OpenBBWarning
+
+    _by_symbol_fake(monkeypatch)
+    with pytest.warns(OpenBBWarning, match="BAD.*NOT_ENTITLED"):
+        rows = _run(MassiveEquityQuoteFetcher, {"symbol": "AAPL,BAD"}, massive_credentials)
+    assert [r.symbol for r in rows] == ["AAPL"]
+
+
+def test_equity_quote_all_failures_raise_first_error(monkeypatch, massive_credentials):
+    from openbb_core.provider.utils.errors import UnauthorizedError
+
+    _by_symbol_fake(monkeypatch, good=())
+    with pytest.raises(UnauthorizedError, match="NOT_ENTITLED"):
+        _run(MassiveEquityQuoteFetcher, {"symbol": "BAD1,BAD2"}, massive_credentials)
+
+
+def test_nbbo_skips_row_missing_required_field(mock_http, massive_credentials):
+    good = {"ask_price": 2, "ask_size": 1, "ask_exchange": 11, "bid_price": 1, "bid_size": 1, "bid_exchange": 12}
+    mock_http({"results": [{k: v for k, v in good.items() if k != "ask_price"}, good]})
+    rows = _run(MassiveEquityNBBOFetcher, {"symbol": "AAPL", "limit": 2}, massive_credentials)
+    assert [r.ask for r in rows] == [2]
+
+
+def test_unified_snapshot_default_limit_grows_to_symbol_count(mock_http, massive_credentials):
+    from openbq_massive.models.unified import MassiveUnifiedSnapshotFetcher
+
+    syms = ",".join(f"S{i}" for i in range(12))
+    rows_body = {"results": [{"ticker": f"S{i}"} for i in range(12)]}
+    mock_http(rows_body)
+    rows = _run(MassiveUnifiedSnapshotFetcher, {"symbol": syms}, massive_credentials)
+    assert len(rows) == 12
+    mock_http(rows_body)
+    rows = _run(MassiveUnifiedSnapshotFetcher, {"symbol": syms, "limit": 5}, massive_credentials)
+    assert len(rows) == 5

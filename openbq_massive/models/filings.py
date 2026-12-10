@@ -112,6 +112,8 @@ class MassiveForm13FHRFetcher(Fetcher[Form13FHRQueryParams, list[MassiveForm13FH
         def enough(rows: list[dict]) -> bool:
             # rows are newest filing first, which is assumed to track period order (an amendment
             # filed late for an old period could break this); stop once past the wanted period(s)
+            if not rows:
+                return False
             if target:
                 return rows[-1].get("period", "") < target
             return len({r["period"] for r in rows}) > want

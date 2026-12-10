@@ -79,8 +79,11 @@ class MassiveUnifiedSnapshotFetcher(
             query.model_dump(exclude={"limit"}),
             {"symbol": "ticker.any_of", "asset_type": "type"},
         )
-        params["limit"] = min(query.limit, 250)
-        return await massive_get(credentials, "/v3/snapshot", params, limit=query.limit)
+        limit = query.limit
+        if query.symbol and "limit" not in query.model_fields_set:
+            limit = min(max(limit, len(query.symbol.split(","))), 250)
+        params["limit"] = min(limit, 250)
+        return await massive_get(credentials, "/v3/snapshot", params, limit=limit)
 
     @staticmethod
     def transform_data(

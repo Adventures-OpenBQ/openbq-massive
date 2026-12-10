@@ -48,7 +48,7 @@ def _raise_for_status(status: int, body: Any, path: str) -> None:
     text = ""
     if isinstance(body, dict):
         text = str(body.get("error") or body.get("message") or "")
-    if status in (401, 402, 403):
+    if status in (401, 402, 403) or (status == 404 and "api key" in text.lower()):
         raise UnauthorizedError(f"Massive {status} for {path}: {text}".rstrip(": "))
     if status == 429:
         raise OpenBBError(f"Massive rate limit (429) for {path}: {text}".rstrip(": "))
