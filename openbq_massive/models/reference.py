@@ -117,7 +117,12 @@ class MassiveEquityInfoFetcher(
 
 
 class MassiveEquitySearchQueryParams(EquitySearchQueryParams):
-    """Massive Equity Search Query (first 1000 matches)."""
+    """Massive Equity Search Query."""
+
+    query: str = Field(
+        default="",
+        description="Search query. An empty query returns only the first 1000 tickers.",
+    )
 
 
 class MassiveEquitySearchFetcher(
@@ -138,9 +143,13 @@ class MassiveEquitySearchFetcher(
         credentials: dict[str, str] | None,
         **kwargs: Any,
     ) -> list[dict]:
-        """Return up to one page of matching tickers."""
+        """Return all matches; an empty query is capped at one page."""
         return await list_tickers(
-            credentials, "stocks", query.query, query.is_symbol, limit=1000
+            credentials,
+            "stocks",
+            query.query,
+            query.is_symbol,
+            limit=None if query.query else 1000,
         )
 
     @staticmethod

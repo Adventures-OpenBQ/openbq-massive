@@ -176,9 +176,29 @@ def test_exchanges_and_conditions(mock_http, massive_credentials):
 
 
 def test_registered_and_doc_endpoints():
+    from pathlib import Path
+
+    known = set(Path(__file__).parent.joinpath("fixtures/massive_docs_endpoints.txt").read_text().split())
     keys = massive_provider.fetcher_dict
     for k in ("EquityInfo", "EquitySearch", "EquityPeers", "CurrencyPairs", "CurrencySnapshots",
               "CryptoSearch", "AvailableIndices", "IndexSearch", "IndexSnapshots", "MassiveTickerTypes",
               "MassiveTickerEvents", "MassiveMarketStatus", "MassiveMarketHolidays",
               "MassiveExchanges", "MassiveConditionCodes"):  # fmt: skip
         assert k in keys and keys[k].doc_endpoints, k
+        assert set(keys[k].doc_endpoints) <= known, k
+
+
+def test_equity_search_pagination(mock_http, massive_credentials):
+    page = lambda t, nxt: {"results": [{"ticker": t, "name": t}], **({"next_url": nxt} if nxt else {})}  # noqa: E731
+    calls = mock_http(page("AAA", "https://api.massive.com/v3/reference/tickers?cursor=x"), page("AAB", None))
+    out = _run(MassiveEquitySearchFetcher, {"query": "aa"}, massive_credentials)
+    assert [r.symbol for r in out] == ["AAA", "AAB"] and len(calls) == 2  # query: all pages
+    calls = mock_http(page("AAA", "https://api.massive.com/v3/reference/tickers?cursor=x"), page("AAB", None))
+    _run(MassiveEquitySearchFetcher, {}, massive_credentials)
+    assert len(calls) == 2  # fewer than 1000 rows so the cap is not hit
+
+
+def test_index_search_name_fallback(mock_http, massive_credentials):
+    mock_http({"results": [{"ticker": "I:GSPC"}]})
+    (i,) = _run(MassiveIndexSearchFetcher, {"query": "gspc"}, massive_credentials)
+    assert (i.symbol, i.name) == ("^GSPC", "^GSPC")

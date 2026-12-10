@@ -89,7 +89,7 @@ class MassiveIndexSearchFetcher(Fetcher[IndexSearchQueryParams, list[IndexSearch
         """Map tickers to the standard model (name falls back to the ticker)."""
         return [
             IndexSearchData(
-                symbol=strip_prefix(r["ticker"]), name=r.get("name") or r["ticker"]
+                symbol=(sym := strip_prefix(r["ticker"])), name=r.get("name") or sym
             )
             for r in data
         ]
