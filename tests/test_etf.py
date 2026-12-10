@@ -43,6 +43,7 @@ def test_holdings_resolves_latest_date(mock_http, massive_credentials):
     assert (r.symbol, r.name, r.weight) == ("CZR", "CAESARS", 0.0000958)
     assert calls[0]["url"].endswith("/etf-global/v1/constituents")
     assert calls[0]["params"]["composite_ticker"] == "SPY" and calls[0]["params"]["limit"] == 1
+    assert calls[0]["params"]["sort"] == "processed_date.desc"  # effective_date is not sortable live
     assert calls[1]["params"]["effective_date"] == "2025-09-18"
     assert "PLACEHOLDER" not in str(calls[1]["params"])
 

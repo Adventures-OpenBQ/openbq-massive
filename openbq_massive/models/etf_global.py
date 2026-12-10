@@ -23,9 +23,9 @@ MAX_PAGE = 5000
 
 
 async def etf_rows(credentials: dict[str, str] | None, path: str, params: dict, limit: int | None) -> list[dict]:
-    """GET an ETF Global endpoint (dates as ISO strings), newest effective date first."""
+    """GET an ETF Global endpoint (dates as ISO strings), newest processed date first."""
     params = api_params(params)
-    params.setdefault("sort", "effective_date.desc")
+    params.setdefault("sort", "processed_date.desc")
     params["limit"] = min(limit or MAX_PAGE, MAX_PAGE)
     return await massive_get(credentials, BASE + path, params, limit=limit)
 
