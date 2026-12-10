@@ -19,6 +19,17 @@ from openbq_massive.models.currency import (
 from openbq_massive.models.currency_historical import MassiveCurrencyHistoricalFetcher
 from openbq_massive.models.equity_historical import MassiveEquityHistoricalFetcher
 from openbq_massive.models.futures_historical import MassiveFuturesHistoricalFetcher
+from openbq_massive.models.fundamental import (
+    MassiveBalanceSheetFetcher,
+    MassiveCashFlowStatementFetcher,
+    MassiveIncomeStatementFetcher,
+)
+from openbq_massive.models.metrics import MassiveFinancialRatiosFetcher
+from openbq_massive.models.ownership_stats import (
+    MassiveShareStatisticsFetcher,
+    MassiveShortInterestFetcher,
+    MassiveShortVolumeFetcher,
+)
 from openbq_massive.models.index_historical import MassiveIndexHistoricalFetcher
 from openbq_massive.models.index import (
     MassiveAvailableIndicesFetcher,
@@ -88,6 +99,13 @@ massive_provider = Provider(
         "MassiveMarketHolidays": MassiveMarketHolidaysFetcher,
         "MassiveExchanges": MassiveExchangesFetcher,
         "MassiveConditionCodes": MassiveConditionCodesFetcher,
+        "IncomeStatement": MassiveIncomeStatementFetcher,
+        "BalanceSheet": MassiveBalanceSheetFetcher,
+        "CashFlowStatement": MassiveCashFlowStatementFetcher,
+        "FinancialRatios": MassiveFinancialRatiosFetcher,
+        "ShortVolume": MassiveShortVolumeFetcher,
+        "ShareStatistics": MassiveShareStatisticsFetcher,
+        "MassiveShortInterest": MassiveShortInterestFetcher,
     },
     repr_name="Massive",
 )
