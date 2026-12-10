@@ -63,3 +63,13 @@ def test_registered_and_doc_endpoints_in_fixture():
         f = massive_provider.fetcher_dict[key]
         assert f.doc_endpoints == (f"rest/stocks/technical-indicators/{name}",)
         assert set(f.doc_endpoints) <= known
+
+
+@pytest.mark.parametrize("symbol", ["X:BTCUSD", "C:EURUSD", "I:SPX", "O:AAPL251219C00200000"])
+def test_non_stock_symbol_rejected(symbol, mock_http, massive_credentials):
+    from openbb_core.app.model.abstract.error import OpenBBError
+
+    calls = mock_http({"results": {"values": []}})
+    with pytest.raises(OpenBBError):
+        _run(MassiveSmaFetcher, {"symbol": symbol}, massive_credentials)
+    assert not calls

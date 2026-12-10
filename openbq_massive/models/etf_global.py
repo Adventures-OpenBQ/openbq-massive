@@ -11,10 +11,11 @@ from datetime import date as dateType
 from typing import Any, ClassVar
 
 from openbb_core.provider.abstract.data import Data
-from openbb_core.provider.abstract.fetcher import Fetcher, Q, R
+from openbb_core.provider.abstract.fetcher import Q, R
 from openbb_core.provider.abstract.query_params import QueryParams
 from pydantic import Field, field_validator
 
+from openbq_massive.models._base import PassthroughFetcher, api_params
 from openbq_massive.models._client import massive_get
 
 BASE = "/etf-global/v1"
@@ -23,7 +24,7 @@ MAX_PAGE = 5000
 
 async def etf_rows(credentials: dict[str, str] | None, path: str, params: dict, limit: int | None) -> list[dict]:
     """GET an ETF Global endpoint (dates as ISO strings), newest effective date first."""
-    params = {k: v.isoformat() if isinstance(v, dateType) else v for k, v in params.items()}
+    params = api_params(params)
     params.setdefault("sort", "effective_date.desc")
     params["limit"] = min(limit or MAX_PAGE, MAX_PAGE)
     return await massive_get(credentials, BASE + path, params, limit=limit)
@@ -94,7 +95,7 @@ def to_row(model: type[Data], row: dict) -> Data:
     return model(**d)
 
 
-class _EtfGlobalFetcher(Fetcher[Q, R]):
+class _EtfGlobalFetcher(PassthroughFetcher[Q, R]):
     """Passthrough: GET ``path`` filtered by symbol/date and map rows onto the row model."""
 
     path: ClassVar[str]

@@ -5,16 +5,17 @@
 
 from datetime import date as dateType
 from datetime import datetime, timezone
-from typing import Any, ClassVar, Literal
+from typing import Any, Literal
 
+from openbb_core.app.model.abstract.error import OpenBBError
 from openbb_core.provider.abstract.data import Data
-from openbb_core.provider.abstract.fetcher import Fetcher
+from openbb_core.provider.abstract.fetcher import Q, R
 from openbb_core.provider.abstract.query_params import QueryParams
 from openbb_core.provider.utils.errors import EmptyDataError
 from pydantic import Field, field_validator
 
+from openbq_massive.models._base import PassthroughFetcher, api_params
 from openbq_massive.models._client import massive_get_object
-from openbq_massive.models.futures import api_params
 
 
 class MassiveIndicatorQueryParams(QueryParams):
@@ -35,8 +36,11 @@ class MassiveIndicatorQueryParams(QueryParams):
 
     @field_validator("symbol", mode="before")
     @classmethod
-    def _upper(cls, v: str) -> str:
-        return v.upper()
+    def _stock_only(cls, v: str) -> str:
+        v = v.upper()
+        if v[:2] in ("X:", "C:", "I:", "O:"):
+            raise OpenBBError(f"Technical indicators are stocks only; got {v}.")
+        return v
 
 
 class MassiveWindowQueryParams(MassiveIndicatorQueryParams):
@@ -72,54 +76,47 @@ class MassiveMacdData(MassiveIndicatorData):
     histogram: float | None = Field(default=None, description="MACD minus signal.")
 
 
-class _IndicatorFetcher(Fetcher[Any, Any]):
-    """One implementation for every indicator; subclasses set ``indicator`` and their types."""
-
-    indicator: ClassVar[str]
+class _IndicatorFetcher(PassthroughFetcher[Q, R]):
+    """One implementation for every indicator; subclasses set ``path`` and their types."""
 
     @classmethod
-    def transform_query(cls, params: dict[str, Any]):
-        """Validate query params."""
-        return cls.query_params_type(**params)
-
-    @classmethod
-    async def aextract_data(cls, query, credentials: dict[str, str] | None, **kwargs: Any) -> list[dict]:
+    async def aextract_data(cls, query: Q, credentials: dict[str, str] | None, **kwargs: Any) -> list[dict]:
         """Return the indicator values (limit <= 5000 means one page)."""
-        params = api_params(query, {"start_date": "timestamp.gte", "end_date": "timestamp.lte"})
-        body = await massive_get_object(credentials, f"/v1/indicators/{cls.indicator}/{params.pop('symbol')}", params)
+        params = api_params(query.model_dump(), {"start_date": "timestamp.gte", "end_date": "timestamp.lte"})
+        body = await massive_get_object(credentials, cls.path.format(symbol=params.pop("symbol")), params)
         if not (values := (body.get("results") or {}).get("values")):
             raise EmptyDataError()
         return values
 
     @classmethod
-    def transform_data(cls, query, data: list[dict], **kwargs: Any):
+    def transform_data(cls, query: Q, data: list[dict], **kwargs: Any) -> list[Data]:
         """Map ``timestamp`` onto ``date``."""
         return [cls.data_type(date=r["timestamp"], **{k: v for k, v in r.items() if k != "timestamp"}) for r in data]
 
 
-class MassiveSmaFetcher(_IndicatorFetcher):
+class MassiveSmaFetcher(_IndicatorFetcher[MassiveWindowQueryParams, list[MassiveIndicatorData]]):
     """Simple moving average."""
 
     doc_endpoints: tuple[str, ...] = ("rest/stocks/technical-indicators/simple-moving-average",)
-    indicator, query_params_type, data_type = "sma", MassiveWindowQueryParams, MassiveIndicatorData
+    path = "/v1/indicators/sma/{symbol}"
 
 
-class MassiveEmaFetcher(_IndicatorFetcher):
+class MassiveEmaFetcher(_IndicatorFetcher[MassiveWindowQueryParams, list[MassiveIndicatorData]]):
     """Exponential moving average."""
 
     doc_endpoints: tuple[str, ...] = ("rest/stocks/technical-indicators/exponential-moving-average",)
-    indicator, query_params_type, data_type = "ema", MassiveWindowQueryParams, MassiveIndicatorData
+    path = "/v1/indicators/ema/{symbol}"
 
 
-class MassiveRsiFetcher(_IndicatorFetcher):
+class MassiveRsiFetcher(_IndicatorFetcher[MassiveWindowQueryParams, list[MassiveIndicatorData]]):
     """Relative strength index."""
 
     doc_endpoints: tuple[str, ...] = ("rest/stocks/technical-indicators/relative-strength-index",)
-    indicator, query_params_type, data_type = "rsi", MassiveWindowQueryParams, MassiveIndicatorData
+    path = "/v1/indicators/rsi/{symbol}"
 
 
-class MassiveMacdFetcher(_IndicatorFetcher):
+class MassiveMacdFetcher(_IndicatorFetcher[MassiveMacdQueryParams, list[MassiveMacdData]]):
     """Moving average convergence/divergence."""
 
     doc_endpoints: tuple[str, ...] = ("rest/stocks/technical-indicators/moving-average-convergence-divergence",)
-    indicator, query_params_type, data_type = "macd", MassiveMacdQueryParams, MassiveMacdData
+    path = "/v1/indicators/macd/{symbol}"

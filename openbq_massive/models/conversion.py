@@ -4,15 +4,15 @@
 """Massive-specific cross-asset point lookups: currency conversion, crypto last trade, forex last quote."""
 
 from datetime import datetime, timezone
-from typing import Any, ClassVar
+from typing import Any
 
 from openbb_core.provider.abstract.data import Data
-from openbb_core.provider.abstract.fetcher import Fetcher
+from openbb_core.provider.abstract.fetcher import Q, R
 from openbb_core.provider.abstract.query_params import QueryParams
 from pydantic import Field, field_validator
 
+from openbq_massive.models._base import PassthroughFetcher, api_params
 from openbq_massive.models._client import massive_get_object
-from openbq_massive.models.futures import api_params
 
 
 class MassivePairQueryParams(QueryParams):
@@ -73,25 +73,18 @@ class MassiveForexLastQuoteData(_PairData):
     ask: float | None = Field(default=None, description="Ask.")
 
 
-class _PairFetcher(Fetcher[Any, Any]):
+class _PairFetcher(PassthroughFetcher[Q, R]):
     """GET ``path`` for a pair and flatten the ``last`` object onto the row."""
 
-    path: ClassVar[str]
-
     @classmethod
-    def transform_query(cls, params: dict[str, Any]):
-        """Validate query params."""
-        return cls.query_params_type(**params)
-
-    @classmethod
-    async def aextract_data(cls, query, credentials: dict[str, str] | None, **kwargs: Any) -> dict:
+    async def aextract_data(cls, query: Q, credentials: dict[str, str] | None, **kwargs: Any) -> dict:
         """Return the raw response body."""
-        params = api_params(query)
+        params = api_params(query.model_dump())
         path = cls.path.format(**{k: params.pop(k) for k in ("from_currency", "to_currency")})
         return await massive_get_object(credentials, path, params)
 
     @classmethod
-    def transform_data(cls, query, data: dict, **kwargs: Any):
+    def transform_data(cls, query: Q, data: dict, **kwargs: Any) -> list[Data]:
         """Flatten ``last`` into a single row."""
         row = {k: v for k, v in data.items() if k not in ("last", "request_id", "status", "from", "to", "initialAmount")}
         row.update(data.get("last") or {}, from_currency=data.get("from"), to_currency=data.get("to"),
@@ -99,28 +92,24 @@ class _PairFetcher(Fetcher[Any, Any]):
         return [cls.data_type(**row)]
 
 
-class MassiveCurrencyConversionFetcher(_PairFetcher):
+class MassiveCurrencyConversionFetcher(
+    _PairFetcher[MassiveCurrencyConversionQueryParams, list[MassiveCurrencyConversionData]]
+):
     """Convert an amount between currencies at the last quote."""
 
     doc_endpoints: tuple[str, ...] = ("rest/forex/currency-conversion",)
     path = "/v1/conversion/{from_currency}/{to_currency}"
-    query_params_type = MassiveCurrencyConversionQueryParams
-    data_type = MassiveCurrencyConversionData
 
 
-class MassiveCryptoLastTradeFetcher(_PairFetcher):
+class MassiveCryptoLastTradeFetcher(_PairFetcher[MassivePairQueryParams, list[MassiveCryptoLastTradeData]]):
     """Last trade for a crypto pair."""
 
     doc_endpoints: tuple[str, ...] = ("rest/crypto/trades/last-trade",)
     path = "/v1/last/crypto/{from_currency}/{to_currency}"
-    query_params_type = MassivePairQueryParams
-    data_type = MassiveCryptoLastTradeData
 
 
-class MassiveForexLastQuoteFetcher(_PairFetcher):
+class MassiveForexLastQuoteFetcher(_PairFetcher[MassivePairQueryParams, list[MassiveForexLastQuoteData]]):
     """Last quote for a forex pair (needs a plan that includes it; 403 otherwise)."""
 
     doc_endpoints: tuple[str, ...] = ("rest/forex/quotes/last-quote",)
     path = "/v1/last_quote/currencies/{from_currency}/{to_currency}"
-    query_params_type = MassivePairQueryParams
-    data_type = MassiveForexLastQuoteData

@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from typing import Any, ClassVar
 
 from openbb_core.provider.abstract.data import Data
-from openbb_core.provider.abstract.fetcher import Fetcher, Q, R
+from openbb_core.provider.abstract.fetcher import Q, R
 from openbb_core.provider.abstract.query_params import QueryParams
 from openbb_core.provider.standard_models.futures_info import (
     FuturesInfoData,
@@ -25,19 +25,7 @@ from openbb_core.provider.standard_models.futures_instruments import (
 )
 from pydantic import Field, field_validator
 
-from openbq_massive.models._client import massive_get
-
-
-def api_params(query: QueryParams, rename: dict[str, str] | None = None) -> dict[str, Any]:
-    """Set query fields as Massive parameters: dates ISO, bools lowercase, renamed keys."""
-    out: dict[str, Any] = {}
-    for k, v in query.model_dump(exclude_none=True).items():
-        if isinstance(v, dateType):
-            v = v.isoformat()
-        elif isinstance(v, bool):
-            v = str(v).lower()
-        out[(rename or {}).get(k, k)] = v
-    return out
+from openbq_massive.models._base import PassthroughFetcher
 
 
 def _ns_to_datetime(v: Any) -> Any:
@@ -254,41 +242,10 @@ class MassiveFuturesExchangesData(Data):
 # --- fetchers ----------------------------------------------------------------
 
 
-class _FuturesFetcher(Fetcher[Q, R]):
-    """GET ``path`` (``{symbol}`` is substituted) and map rows onto the row model.
+class _FuturesFetcher(PassthroughFetcher[Q, R]):
+    """Futures passthrough: Massive's ``ticker`` is the query's ``symbol``."""
 
-    Concrete classes subclass ``_FuturesFetcher[Query, list[Row]]`` so openbb's type
-    resolution sees their own types. Massive's ``ticker`` becomes ``symbol``.
-    """
-
-    path: ClassVar[str]
-    page_max: ClassVar[int] = 1000
     rename: ClassVar[dict[str, str]] = {"symbol": "ticker"}
-
-    @classmethod
-    def transform_query(cls, params: dict[str, Any]) -> Q:
-        """Validate query params."""
-        return cls.query_params_type(**params)
-
-    @classmethod
-    async def aextract_data(cls, query: Q, credentials: dict[str, str] | None, **kwargs: Any) -> list[dict]:
-        """Return the endpoint's rows."""
-        params = api_params(query, cls.rename)
-        path = cls.path.format(symbol=params.pop("ticker", "")) if "{symbol}" in cls.path else cls.path
-        limit = params["limit"]
-        params["limit"] = min(limit, cls.page_max)
-        return await massive_get(credentials, path, params, limit=limit)
-
-    @classmethod
-    def transform_data(cls, query: Q, data: list[dict], **kwargs: Any) -> list[Data]:
-        """Map rows onto the row model."""
-        out = []
-        for r in data:
-            r = dict(r)
-            if "ticker" in r:
-                r["symbol"] = r.pop("ticker")
-            out.append(cls.data_type(**r))
-        return out
 
 
 class MassiveFuturesInstrumentsFetcher(

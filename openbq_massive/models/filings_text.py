@@ -7,26 +7,11 @@ from datetime import date as dateType
 from typing import Any, ClassVar
 
 from openbb_core.provider.abstract.data import Data
-from openbb_core.provider.abstract.fetcher import Fetcher, Q, R
+from openbb_core.provider.abstract.fetcher import Q, R
 from openbb_core.provider.abstract.query_params import QueryParams
 from pydantic import Field, field_validator
 
-from openbq_massive.models._client import massive_get
-
-BASE = "/stocks"
-
-
-async def fetch_rows(
-    credentials: dict[str, str] | None, path: str, query: QueryParams, rename: dict[str, str]
-) -> list[dict]:
-    """GET ``path`` with the query's set fields, renamed to Massive's parameter names."""
-    params = {
-        rename.get(k, k): v.isoformat() if isinstance(v, dateType) else v
-        for k, v in query.model_dump(exclude_none=True).items()
-    }
-    limit = params["limit"]
-    params["limit"] = min(limit, 1000)
-    return await massive_get(credentials, BASE + path, params, limit=limit)
+from openbq_massive.models._base import PassthroughFetcher
 
 
 def to_row(model: type[Data], row: dict, date_field: str | None = None) -> Data:
@@ -223,26 +208,11 @@ BY_TICKER = {"symbol": "ticker", "date": "filing_date"}
 BY_TICKERS = {"symbol": "tickers", "date": "filing_date"}
 
 
-class _PassthroughFetcher(Fetcher[Q, R]):
-    """GET ``path`` with the query fields (renamed) and map rows onto the row model.
+class _PassthroughFetcher(PassthroughFetcher[Q, R]):
+    """SEC passthrough under /stocks; ``date_field`` is the row's own date column."""
 
-    Concrete classes subclass ``_PassthroughFetcher[Query, list[Row]]`` so the openbb
-    type resolution (``query_params_type``, ``data_type``) sees their own types.
-    """
-
-    path: ClassVar[str]
-    rename: ClassVar[dict[str, str]] = {}
+    prefix: ClassVar[str] = "/stocks"
     date_field: ClassVar[str | None] = None
-
-    @classmethod
-    def transform_query(cls, params: dict[str, Any]) -> Q:
-        """Validate query params."""
-        return cls.query_params_type(**params)
-
-    @classmethod
-    async def aextract_data(cls, query: Q, credentials: dict[str, str] | None, **kwargs: Any) -> list[dict]:
-        """Return the endpoint's rows."""
-        return await fetch_rows(credentials, cls.path, query, cls.rename)
 
     @classmethod
     def transform_data(cls, query: Q, data: list[dict], **kwargs: Any) -> list[Data]:
