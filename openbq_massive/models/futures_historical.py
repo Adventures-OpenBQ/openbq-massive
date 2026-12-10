@@ -16,13 +16,14 @@ from openbb_core.provider.standard_models.futures_historical import (
 from openbb_core.provider.utils.descriptions import QUERY_DESCRIPTIONS
 from pydantic import Field
 
-from openbq_massive.models._bars import INTERVAL_CHOICES, default_window, futures_aggs
+from openbq_massive.models._bars import default_window, futures_aggs
 
 
 class MassiveFuturesHistoricalQueryParams(FuturesHistoricalQueryParams):
     """Massive Futures Historical Price Query."""
 
-    __json_schema_extra__ = {"interval": {"choices": INTERVAL_CHOICES}}
+    # Futures has its own resolution names (_bars.futures_aggs): six widths only.
+    __json_schema_extra__ = {"interval": {"choices": ["1m", "5m", "1h", "1d", "1W", "1M"]}}
 
     interval: Literal["1m", "5m", "1h", "1d", "1W", "1M"] = Field(
         default="1d", description=QUERY_DESCRIPTIONS.get("interval", "")

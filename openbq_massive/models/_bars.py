@@ -11,15 +11,20 @@ from openbb_core.app.model.abstract.error import OpenBBError
 
 from openbq_massive.models._client import massive_get
 
-INTERVAL_CHOICES = ["1m", "5m", "1h", "1d", "1W", "1M"]
+# Massive serves any multiple; these are the widths Arts Charts offers (design section 3).
 _INTERVALS = {
     "1m": (1, "minute"),
+    "2m": (2, "minute"),
     "5m": (5, "minute"),
+    "15m": (15, "minute"),
+    "30m": (30, "minute"),
+    "90m": (90, "minute"),
     "1h": (1, "hour"),
     "1d": (1, "day"),
     "1W": (1, "week"),
     "1M": (1, "month"),
 }
+INTERVAL_CHOICES = list(_INTERVALS)
 _DAILY_PLUS = {"1d", "1W", "1M"}
 _NY = ZoneInfo("America/New_York")
 

@@ -27,7 +27,7 @@ class MassiveEquityHistoricalQueryParams(EquityHistoricalQueryParams):
 
     __json_schema_extra__ = {"interval": {"choices": INTERVAL_CHOICES}}
 
-    interval: Literal["1m", "5m", "1h", "1d", "1W", "1M"] = Field(
+    interval: Literal["1m", "2m", "5m", "15m", "30m", "90m", "1h", "1d", "1W", "1M"] = Field(
         default="1d", description=QUERY_DESCRIPTIONS.get("interval", "")
     )
     adjusted: bool = Field(default=True, description="Return split-adjusted prices.")

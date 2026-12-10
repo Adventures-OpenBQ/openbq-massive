@@ -162,6 +162,14 @@ def test_futures_rejects_expiration(massive_credentials):
         run_async(MassiveFuturesHistoricalFetcher.aextract_data, q, massive_credentials)
 
 
+def test_equity_query_accepts_arts_charts_widths():
+    from openbq_massive.models.equity_historical import MassiveEquityHistoricalQueryParams
+
+    for width in ("2m", "15m", "30m", "90m"):
+        assert MassiveEquityHistoricalQueryParams(symbol="AAPL", interval=width).interval == width
+        assert interval_to_mult_timespan(width) == (int(width[:-1]), "minute")
+
+
 def test_interval_mapping():
     assert interval_to_mult_timespan("5m") == (5, "minute")
     assert interval_to_mult_timespan("1W") == (1, "week")
