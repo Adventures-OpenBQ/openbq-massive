@@ -10,14 +10,37 @@ from openbq_massive.models.aggregates_extra import (
     MassiveDailyTickerSummaryFetcher,
     MassivePreviousDayBarFetcher,
 )
+from openbq_massive.models.crypto_search import MassiveCryptoSearchFetcher
 from openbq_massive.models.crypto_historical import MassiveCryptoHistoricalFetcher
+from openbq_massive.models.currency import (
+    MassiveCurrencyPairsFetcher,
+    MassiveCurrencySnapshotsFetcher,
+)
 from openbq_massive.models.currency_historical import MassiveCurrencyHistoricalFetcher
 from openbq_massive.models.equity_historical import MassiveEquityHistoricalFetcher
 from openbq_massive.models.futures_historical import MassiveFuturesHistoricalFetcher
 from openbq_massive.models.index_historical import MassiveIndexHistoricalFetcher
+from openbq_massive.models.index import (
+    MassiveAvailableIndicesFetcher,
+    MassiveIndexSearchFetcher,
+    MassiveIndexSnapshotsFetcher,
+)
+from openbq_massive.models.market_operations import (
+    MassiveConditionCodesFetcher,
+    MassiveExchangesFetcher,
+    MassiveMarketHolidaysFetcher,
+    MassiveMarketStatusFetcher,
+)
 from openbq_massive.models.movers import MassiveMarketMoversFetcher
 from openbq_massive.models.nbbo import MassiveEquityNBBOFetcher
 from openbq_massive.models.quote import MassiveEquityQuoteFetcher
+from openbq_massive.models.reference import (
+    MassiveEquityInfoFetcher,
+    MassiveEquityPeersFetcher,
+    MassiveEquitySearchFetcher,
+    MassiveTickerEventsFetcher,
+    MassiveTickerTypesFetcher,
+)
 from openbq_massive.models.snapshots import (
     MassiveCryptoSnapshotFetcher,
     MassiveMarketSnapshotsFetcher,
@@ -50,6 +73,21 @@ massive_provider = Provider(
         "MassiveTrades": MassiveTradesFetcher,
         "MassiveLastTrade": MassiveLastTradeFetcher,
         "MassiveCryptoSnapshot": MassiveCryptoSnapshotFetcher,
+        "EquityInfo": MassiveEquityInfoFetcher,
+        "EquitySearch": MassiveEquitySearchFetcher,
+        "EquityPeers": MassiveEquityPeersFetcher,
+        "CurrencyPairs": MassiveCurrencyPairsFetcher,
+        "CurrencySnapshots": MassiveCurrencySnapshotsFetcher,
+        "CryptoSearch": MassiveCryptoSearchFetcher,
+        "AvailableIndices": MassiveAvailableIndicesFetcher,
+        "IndexSearch": MassiveIndexSearchFetcher,
+        "IndexSnapshots": MassiveIndexSnapshotsFetcher,
+        "MassiveTickerTypes": MassiveTickerTypesFetcher,
+        "MassiveTickerEvents": MassiveTickerEventsFetcher,
+        "MassiveMarketStatus": MassiveMarketStatusFetcher,
+        "MassiveMarketHolidays": MassiveMarketHolidaysFetcher,
+        "MassiveExchanges": MassiveExchangesFetcher,
+        "MassiveConditionCodes": MassiveConditionCodesFetcher,
     },
     repr_name="Massive",
 )
