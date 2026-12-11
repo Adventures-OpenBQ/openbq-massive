@@ -10,7 +10,7 @@ import pytest
 from openbb_core.app.router import CommandMap
 
 from openbq_massive import massive_provider
-from openbq_massive.massive_router import router
+from openbq_massive.massive_router import MIRRORS, SPECIFIC, router
 
 
 def _standard_paths() -> dict[str, str]:
@@ -51,7 +51,17 @@ def test_mirror_path_binds_its_own_model(std_key):
 
 
 def test_no_extra_mirror_routes():
-    assert set(_mirror_routes()) == {PATHS[k] for k in ROUTABLE}
+    assert set(_mirror_routes()) == {PATHS[k] for k in ROUTABLE} | {p for p, _ in SPECIFIC.values()}
+
+
+def test_every_massive_specific_model_has_its_own_route():
+    aliases = {f"Massive{k}" for k in STANDARD_KEYS}
+    specific = {k for k in massive_provider.fetcher_dict if k.startswith("Massive") and k not in aliases}
+    assert specific == set(SPECIFIC), "a Massive-specific fetcher has no route (or a stale row)"
+    paths = [p for p, _ in SPECIFIC.values()]
+    assert len(set(paths)) == len(paths) and not set(paths) & {p for p, _ in MIRRORS.values()}
+    for model, (path, _) in SPECIFIC.items():
+        assert CommandMap().commands_model["/massive" + path] == model
 
 
 def test_mirror_schema_offers_only_massive_with_unique_operation_ids():
