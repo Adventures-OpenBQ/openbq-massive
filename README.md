@@ -21,7 +21,7 @@ obb.massive.equity.price.historical("AAPL")                      # mirror route
 obb.equity.price.historical("AAPL", provider="massive")          # standard route
 ```
 
-Each mirror route is the standard route restricted to Massive: same rows, errors and HTTP statuses as `provider="massive"`. Massive-specific fetchers (no standard model) have no mirror route and are reached through the fetcher key.
+Each mirror route is the standard route restricted to Massive: same rows, errors and HTTP statuses as `provider="massive"`. Massive-specific fetchers (no standard model) have their own route under `/api/v1/massive`, listed in `SPECIFIC` in `openbq_massive/massive_router.py` (for example `/etf/fund_flows`, `/equity/price/trades`).
 
 ## Endpoints
 
@@ -74,7 +74,7 @@ Standard-model fetchers (42). Those with a route have an `obb.massive.*` mirror;
 | FuturesInstruments | `/futures/v1/products` | `/derivatives/futures/instruments` |
 | FuturesInfo | `/futures/v1/contracts` | `/derivatives/futures/info` |
 
-Massive-specific fetchers (42), no standard model and no mirror route:
+Massive-specific fetchers (42), no standard model; each has its own `/api/v1/massive` route (see `SPECIFIC`):
 
 | Key | Massive REST path |
 |---|---|

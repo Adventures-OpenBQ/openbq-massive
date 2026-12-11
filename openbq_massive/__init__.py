@@ -227,7 +227,7 @@ __all__ = ["massive_provider"]
 # Register every STANDARD fetcher under a SECOND, massive-only model key
 # `Massive<Std>`, so the mirror commands generated in massive_router.py have a
 # model no other provider offers. Keys already starting with "Massive" are the
-# Massive-specific models (no standard path, no mirror) and are not re-aliased
+# Massive-specific models (no standard path; routed by SPECIFIC) and are not re-aliased
 # (that would mint MassiveMassiveTrades). Must stay the last statement.
 for _std_key, _fetcher in list(massive_provider.fetcher_dict.items()):
     if not _std_key.startswith("Massive"):
