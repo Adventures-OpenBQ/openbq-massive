@@ -18,7 +18,8 @@ other extension, and tests/test_massive_router.py pins it to the real
 CommandMap after load, so a wrong or missing row fails CI. The standard routes
 carry no widget_config, so the sub-category has to live here anyway.
 
-Massive-specific keys (no standard path) have no row and so no mirror.
+Massive-specific keys (no standard path) are served from SPECIFIC: the same
+generated command, bound to the key itself, at a path chosen here.
 """
 
 from openbb_core.app.model.command_context import CommandContext
@@ -78,11 +79,58 @@ MIRRORS: dict[str, tuple[str, str]] = {
     "FuturesInfo": ("/derivatives/futures/info", "Futures"),
 }
 
+# Massive-specific model -> (path, widget subCategory). No standard command exists for these, so
+# the path is ours; tests/test_massive_router.py fails on a key with no row.
+SPECIFIC: dict[str, tuple[str, str]] = {
+    "MassivePreviousDayBar": ("/equity/price/previous_day", "Price"),
+    "MassiveDailyMarketSummary": ("/equity/price/daily_market_summary", "Price"),
+    "MassiveDailyTickerSummary": ("/equity/price/daily_ticker_summary", "Price"),
+    "MassiveTrades": ("/equity/price/trades", "Price"),
+    "MassiveLastTrade": ("/equity/price/last_trade", "Price"),
+    "MassiveUnifiedSnapshot": ("/snapshot", "Price"),
+    "MassiveSma": ("/technical/sma", "Technical"),
+    "MassiveEma": ("/technical/ema", "Technical"),
+    "MassiveRsi": ("/technical/rsi", "Technical"),
+    "MassiveMacd": ("/technical/macd", "Technical"),
+    "MassiveTickerTypes": ("/reference/ticker_types", "Reference"),
+    "MassiveTickerEvents": ("/reference/ticker_events", "Reference"),
+    "MassiveMarketStatus": ("/reference/market_status", "Reference"),
+    "MassiveMarketHolidays": ("/reference/market_holidays", "Reference"),
+    "MassiveExchanges": ("/reference/exchanges", "Reference"),
+    "MassiveConditionCodes": ("/reference/condition_codes", "Reference"),
+    "MassiveReferenceDividends": ("/reference/dividends", "Reference"),
+    "MassiveReferenceSplits": ("/reference/splits", "Reference"),
+    "MassiveShortInterest": ("/equity/shorts/short_interest", "Shorts"),
+    "MassiveTenKSections": ("/equity/fundamental/ten_k_sections", "Filings"),
+    "MassiveEightKText": ("/equity/fundamental/eight_k_text", "Filings"),
+    "MassiveEightKDisclosures": ("/equity/fundamental/eight_k_disclosures", "Filings"),
+    "MassiveRiskFactors": ("/equity/fundamental/risk_factors", "Filings"),
+    "MassiveRiskCategories": ("/equity/fundamental/risk_categories", "Filings"),
+    "MassiveDisclosureCategories": ("/equity/fundamental/disclosure_categories", "Filings"),
+    "MassiveForm3": ("/equity/ownership/form_3", "Ownership"),
+    "MassiveInsiderHoldings": ("/equity/ownership/insider_holdings", "Ownership"),
+    "MassiveInsiderActivity": ("/equity/ownership/insider_activity", "Ownership"),
+    "MassiveEtfFundFlows": ("/etf/fund_flows", "ETF Global"),
+    "MassiveEtfAnalytics": ("/etf/analytics", "ETF Global"),
+    "MassiveEtfTaxonomies": ("/etf/taxonomies", "ETF Global"),
+    "MassiveFuturesSchedules": ("/derivatives/futures/schedules", "Futures"),
+    "MassiveFuturesSnapshot": ("/derivatives/futures/snapshot", "Futures"),
+    "MassiveFuturesTrades": ("/derivatives/futures/trades", "Futures"),
+    "MassiveFuturesQuotes": ("/derivatives/futures/quotes", "Futures"),
+    "MassiveFuturesMarketStatus": ("/derivatives/futures/market_status", "Futures"),
+    "MassiveFuturesExchanges": ("/derivatives/futures/exchanges", "Futures"),
+    "MassiveCurrencyConversion": ("/currency/conversion", "Currency"),
+    "MassiveForexLastQuote": ("/currency/last_quote", "Currency"),
+    "MassiveCryptoSnapshot": ("/crypto/snapshot", "Crypto"),
+    "MassiveCryptoLastTrade": ("/crypto/last_trade", "Crypto"),
+    "MassiveCryptoTrades": ("/crypto/trades", "Crypto"),
+}
+
 router = Router(prefix="", description="Massive provider namespace (obb.massive.*).")
 
 
-def _register_mirror(std_model: str, path: str, sub_category: str) -> None:
-    """Register one generated mirror command for `std_model` at `path`."""
+def _register(model: str, path: str, sub_category: str) -> None:
+    """Register one generated command for fetcher key `model` at `path`."""
 
     # The signature is the standard command shape: Router.command's
     # SignatureInspector validates these four annotations and injects the
@@ -101,12 +149,11 @@ def _register_mirror(std_model: str, path: str, sub_category: str) -> None:
     # path, so every generated function needs its own name.
     mirror.__name__ = mirror.__qualname__ = path.strip("/").replace("/", "_")
     mirror.__doc__ = (
-        f"Massive {path}: the standard command's Massive data (provider=massive), "
-        "in the massive namespace."
+        f"Massive {path}: Massive data (provider=massive), in the massive namespace."
     )
     router.command(
         mirror,
-        model=f"Massive{std_model}",
+        model=model,
         path=path,
         widget_config={"category": "Massive", "subCategory": sub_category, "source": ["Massive"]},
     )
@@ -114,4 +161,6 @@ def _register_mirror(std_model: str, path: str, sub_category: str) -> None:
 
 for _std_model in list(massive_provider.fetcher_dict):
     if _std_model in MIRRORS:
-        _register_mirror(_std_model, *MIRRORS[_std_model])
+        _register(f"Massive{_std_model}", *MIRRORS[_std_model])
+    elif _std_model in SPECIFIC:
+        _register(_std_model, *SPECIFIC[_std_model])
